@@ -103,26 +103,39 @@ class Settings {
     }
 
     listenForChanges() {
-        chrome.runtime.onMessage.addListener(
-            (request, sender, sendResponse) => {
-                if (request.type === "updateSettings") {
-                    this.updateSettings(request.newSetting);
+        try {
+            chrome.runtime.onMessage.addListener(
+                (request, sender, sendResponse) => {
+                    if (request.type === "updateSettings") {
+                        this.updateSettings(request.newSetting);
+                    }
+                    return true;
                 }
-                return true;
-            }
-        );
+            );
+        } catch (e) {
+            // messaging unavailable (partial WebExtension support):
+            // settings just won't live-update
+        }
     }
     // this acts as an async constructor
     static async init(_loadedSettings = null) {
         const loadedSettings =
             _loadedSettings ??
             (await new Promise((resolve) => {
-                chrome.runtime.sendMessage(
-                    { type: "getSettings" },
-                    (settings) => {
-                        resolve(settings);
-                    }
-                );
+                // resolve with undefined (-> defaults) when messaging is
+                // missing or the background never answers
+                try {
+                    chrome.runtime.sendMessage(
+                        { type: "getSettings" },
+                        (settings) => {
+                            void chrome.runtime.lastError;
+                            resolve(settings);
+                        }
+                    );
+                    setTimeout(() => resolve(undefined), 5000);
+                } catch (e) {
+                    resolve(undefined);
+                }
             }));
         const settings = new Settings(loadedSettings);
         settings.listenForChanges();

@@ -30,6 +30,51 @@ const IMG_RETRY_DELAY = 3000; // ms
 let activeFrame = false;
 let canv, ctx;
 
+// ---- detection transports ----
+// Default: send to the offscreen analyzer via extension messaging (Chrome).
+// The Orion/Safari build swaps these for in-page detection with
+// setDetectionBackend, since those browsers lack the offscreen API.
+const chromeImageDetection = (image) =>
+    new Promise((resolve) => {
+        chrome.runtime.sendMessage(
+            { type: "imageDetection", image },
+            (response) => {
+                void chrome.runtime.lastError;
+                resolve(response);
+            }
+        );
+    });
+
+const chromeFrameDetection = async (canvas, video) => {
+    const blob = await canvToBlob(canvas, {
+        type: "image/jpeg",
+        quality: 0.6,
+    });
+    const data = URL.createObjectURL(blob);
+    return new Promise((resolve) => {
+        chrome.runtime.sendMessage(
+            {
+                type: "videoDetection",
+                frame: { data, timestamp: video.currentTime },
+            },
+            (response) => {
+                void chrome.runtime.lastError;
+                // revoke the object url to free up memory
+                URL.revokeObjectURL(data);
+                resolve(response);
+            }
+        );
+    });
+};
+
+let imageDetectionFn = chromeImageDetection;
+let frameDetectionFn = chromeFrameDetection;
+
+const setDetectionBackend = (backend) => {
+    if (backend?.image) imageDetectionFn = backend.image;
+    if (backend?.frame) frameDetectionFn = backend.frame;
+};
+
 // Remove both the class-based and the inline blur applied at observe time
 const clearElementBlur = (node) => {
     node.classList.remove("hb-blur");
@@ -51,17 +96,12 @@ const processImage = (node, STATUSES) => {
         // Covers clicked thumbnails/lightboxes that swap in a new src — the
         // new picture starts fully blurred, then faces get assigned.
         resetImageMask(node);
-        chrome.runtime.sendMessage(
-            {
-                type: "imageDetection",
-                image: {
-                    src: url,
-                    width: node.width || node.naturalWidth,
-                    height: node.height || node.naturalHeight,
-                },
-            },
-            (response) => {
-                void chrome.runtime.lastError;
+        imageDetectionFn({
+            src: url,
+            width: node.width || node.naturalWidth,
+            height: node.height || node.naturalHeight,
+        })
+            .then((response) => {
                 if (response === undefined) {
                     // no listener answered: offscreen doc still booting.
                     // Element stays fully blurred; try again shortly.
@@ -101,8 +141,14 @@ const processImage = (node, STATUSES) => {
                     node.dataset.HBresult = "unknown";
                     resetImageMask(node);
                 }
-            }
-        );
+            })
+            .catch((e) => {
+                // transport itself failed: stay blurred
+                console.warn("HB== image detection failed", e);
+                node.dataset.HBstatus = STATUSES.ERROR;
+                node.dataset.HBresult = "unknown";
+                resetImageMask(node);
+            });
     } catch (e) {
         console.log("HB==ERROR", e);
     }
@@ -112,34 +158,8 @@ const processFrame = async (video, { width, height }) => {
     if (!video || video.ended) {
         return;
     }
-    return new Promise(async (resolve, reject) => {
-        try {
-            ctx.drawImage(video, 0, 0, width, height);
-
-            const blob = await canvToBlob(canv, {
-                type: "image/jpeg",
-                quality: 0.6,
-            });
-            let data = URL.createObjectURL(blob);
-            chrome.runtime.sendMessage(
-                {
-                    type: "videoDetection",
-                    frame: {
-                        data: data,
-                        timestamp: video.currentTime,
-                    },
-                },
-                (response) => {
-                    void chrome.runtime.lastError;
-                    // revoke the object url to free up memory
-                    URL.revokeObjectURL(data);
-                    resolve(response);
-                }
-            );
-        } catch (e) {
-            reject(e);
-        }
-    });
+    ctx.drawImage(video, 0, 0, width, height);
+    return frameDetectionFn(canv, video);
 };
 
 const videoDetectionLoop = async (video, { width, height }) => {
@@ -290,4 +310,4 @@ const processVideoDetections = (result, video) => {
     // anything else (errors, unknown shapes): keep the current state —
     // a blurred video stays blurred
 };
-export { processImage, processVideo };
+export { processImage, processVideo, setDetectionBackend };

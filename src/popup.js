@@ -1,3 +1,7 @@
+if (typeof globalThis.chrome === "undefined" && globalThis.browser) {
+    globalThis.chrome = globalThis.browser;
+}
+
 var settings = {};
 
 initPopup();
@@ -29,39 +33,57 @@ function initPopup() {
 
 function getCurrentWebsite() {
     return new Promise(function (resolve) {
-        chrome.tabs?.query(
-            { active: true, currentWindow: true },
-            function (tabs) {
-                chrome.tabs.sendMessage(
-                    tabs[0].id,
-                    { type: "getCurrentWebsite" },
-                    function (response) {
-                        console.log("🚀 ~ response:", response);
-                        currentWebsite =
-                            response?.currentWebsite?.split("www.")?.[1] ??
-                            response?.currentWebsite ??
-                            null;
+        if (!chrome.tabs?.query) {
+            resolve();
+            return;
+        }
+        try {
+            chrome.tabs.query(
+                { active: true, currentWindow: true },
+                function (tabs) {
+                    if (!tabs?.[0]?.id) {
                         resolve();
+                        return;
                     }
-                );
-            }
-        );
+                    chrome.tabs.sendMessage(
+                        tabs[0].id,
+                        { type: "getCurrentWebsite" },
+                        function (response) {
+                            void chrome.runtime.lastError;
+                            currentWebsite =
+                                response?.currentWebsite?.split("www.")?.[1] ??
+                                response?.currentWebsite ??
+                                null;
+                            resolve();
+                        }
+                    );
+                }
+            );
+        } catch (e) {
+            resolve();
+        }
     });
 }
 
 function loadLocalSettings() {
+    const defaults = {
+        status: true,
+        blurAmount: 20,
+        blurImages: true,
+        blurVideos: true,
+        whitelist: [],
+    };
     return new Promise(function (resolve) {
-        chrome.storage.sync.get(["hb-settings"], function (storage) {
-            // fall back to defaults if the install hasn't written them yet
-            settings = storage["hb-settings"] ?? {
-                status: true,
-                blurAmount: 20,
-                blurImages: true,
-                blurVideos: true,
-                whitelist: [],
-            };
+        try {
+            chrome.storage.sync.get(["hb-settings"], function (storage) {
+                // fall back to defaults if the install hasn't written them yet
+                settings = storage["hb-settings"] ?? defaults;
+                resolve();
+            });
+        } catch (e) {
+            settings = defaults;
             resolve();
-        });
+        }
     });
 }
 

@@ -74,6 +74,14 @@ const attachObserversListener = () => {
     });
 
     // listen to message from background to tab
+    try {
+        attachRuntimeListener();
+    } catch (e) {
+        // messaging unavailable: the per-video context menu just won't work
+    }
+};
+
+const attachRuntimeListener = () => {
     chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         if (request.type === "disable-detection") {
             videosInProcess

@@ -216,10 +216,12 @@ function updateBGvideoStatus(videosInProcess) {
                 video.currentTime > 0
         ) ?? [];
 
-    chrome.runtime.sendMessage({
-        type: "video-status",
-        status: disabledVideos.length === 0,
-    });
+    try {
+        chrome.runtime.sendMessage({
+            type: "video-status",
+            status: disabledVideos.length === 0,
+        });
+    } catch (e) {}
 }
 
 const requestIdleCB =

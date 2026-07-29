@@ -1,3 +1,4 @@
 node_modules
 dist
 .vscode
+tfjs/human.global.js

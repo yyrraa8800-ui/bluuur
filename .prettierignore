@@ -2,4 +2,4 @@ node_modules
 dist
 tfjs
 package-lock.json
-src/assets
+src/assetstfjs/human.global.js
