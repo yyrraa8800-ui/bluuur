@@ -11,36 +11,43 @@ const attachAllListeners = () => {
     attachStyleListener();
     attachObserversListener();
 
-    // listen for getCurrentWebsite from popup.js
-    chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-        if (request.type === "getCurrentWebsite") {
-            sendResponse({ currentWebsite: window.location.hostname });
-        }
-    });
+    // listen for getCurrentWebsite from popup.js (top frame only, so the
+    // popup always shows the page's own hostname, not an iframe's)
+    if (window.self === window.top) {
+        chrome.runtime.onMessage.addListener(
+            (request, sender, sendResponse) => {
+                if (request.type === "getCurrentWebsite") {
+                    sendResponse({
+                        currentWebsite: window.location.hostname,
+                    });
+                }
+            }
+        );
+    }
 };
 
-if (window.self === window.top) {
-    attachAllListeners();
-    initMutationObserver();
-    Settings.init()
-        .then((settings) => {
-            if (
-                settings
-                    .getWhitelist()
-                    .includes(
-                        window.location.hostname?.split("www.")?.[1] ??
-                            window.location.hostname
-                    )
-            ) {
-                console.log("HB==WHITELISTED SITE");
-                killObserver();
-                return;
-            }
+// run in every frame (top page and iframes) so embedded players and
+// iframe-hosted media are detected too
+attachAllListeners();
+initMutationObserver();
+Settings.init()
+    .then((settings) => {
+        if (
+            settings
+                .getWhitelist()
+                .includes(
+                    window.location.hostname?.split("www.")?.[1] ??
+                        window.location.hostname
+                )
+        ) {
+            console.log("HB==WHITELISTED SITE");
+            killObserver();
+            return;
+        }
 
-            // turn on/off the extension
-            settings.toggleOnOffStatus();
-        })
-        .catch((e) => {
-            console.log("HB==INITIALIZATION ERROR", e);
-        });
-}
+        // turn on/off the extension
+        settings.toggleOnOffStatus();
+    })
+    .catch((e) => {
+        console.log("HB==INITIALIZATION ERROR", e);
+    });

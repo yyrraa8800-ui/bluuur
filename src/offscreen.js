@@ -82,12 +82,9 @@ const runDetection = async (img, isVideo = false) => {
         const width = img.width || img.naturalWidth || 224;
         const height = img.height || img.naturalHeight || 224;
         const analyzed = detector.analyzeDetections(predictions, width, height);
-        // For images, return structured result
-        if (!isVideo) {
-            return { type: "faces", ...analyzed };
-        }
-        // For video (temporary): return legacy value to keep existing logic until phase 2
-        return analyzed.femalePresent ? "face" : false;
+        // Structured result for both images and video frames:
+        // { shouldBlur, reasons, femalePresent, faces, bodies }
+        return { type: "detection", ...analyzed };
     } catch (e) {
         console.log("HB== error in runDetection", e);
         return { type: "error", message: e?.message || "runDetection error" };

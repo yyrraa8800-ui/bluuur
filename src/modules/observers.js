@@ -23,7 +23,7 @@ const startObserving = () => {
         characterData: false,
         subtree: true,
         attributes: true,
-        attributeFilter: ["src"],
+        attributeFilter: ["src", "srcset"],
     });
 };
 
@@ -38,9 +38,12 @@ const initMutationObserver = () => {
                     });
                 });
             } else if (mutation.type === "attributes") {
-                // if the src attribute of an image or video changes, process it
+                // if the src/srcset of an image or video changes, re-process it
                 const node = mutation.target;
-                observeNode(node, mutation?.attributeName === "src");
+                observeNode(
+                    node,
+                    ["src", "srcset"].includes(mutation?.attributeName)
+                );
             }
         });
     });
@@ -119,7 +122,9 @@ function observeNode(node, srcAttribute) {
         isVideo ? node.getElementsByTagName("source")?.length : 0;
     const conditions =
         (srcAttribute || !node.dataset.HBstatus) && // has to have a new src attribute or no HBstatus (not processed yet)
-        (node.src?.length > 0 || sourceChildren > 0) && // has to have a src attribute or source children
+        (node.src?.length > 0 ||
+            node.srcset?.length > 0 ||
+            sourceChildren > 0) && // has to have a src/srcset attribute or source children
         (isVideo
             ? true
             : !isImageTooSmall(node) || node.height === 0 || node.width === 0); // if it's an image, it has to be big enough
@@ -131,7 +136,7 @@ function observeNode(node, srcAttribute) {
     applyBlurryStart(node);
     node.dataset.HBstatus = STATUSES.OBSERVED;
 
-    if (node.src?.length || sourceChildren > 0) {
+    if (node.src?.length || node.srcset?.length || sourceChildren > 0) {
         // if there's no src attribute yet, wait for the mutation observer to catch it
         if (node.tagName === "IMG") processImage(node, STATUSES);
         else if (node.tagName === "VIDEO") {

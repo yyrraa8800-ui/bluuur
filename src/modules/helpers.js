@@ -6,9 +6,10 @@ const MAX_IMG_HEIGHT = 300;
 const MAX_IMG_WIDTH = 400;
 const MIN_IMG_WIDTH = 32;
 const MIN_IMG_HEIGHT = 32;
-// maintain 1920x1080 aspect ratio
-const MAX_VIDEO_WIDTH = 1920 / 4.5;
-const MAX_VIDEO_HEIGHT = 1080 / 4.5;
+// maintain 1920x1080 aspect ratio; /3 keeps frames at 640x360 so small or
+// distant faces/bodies survive the downscale and stay detectable
+const MAX_VIDEO_WIDTH = 1920 / 3;
+const MAX_VIDEO_HEIGHT = 1080 / 3;
 
 const loadImage = async (imgSrc, imgWidth, imgHeight) => {
     // let { newWidth, newHeight } = calcResize(imgWidth, imgHeight);
