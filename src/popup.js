@@ -17,7 +17,59 @@ const initCalls = () => {
     changeLanguage(settings.language ?? browserLang, settings);
     displaySettings(settings);
     addListeners();
+    loadStatus();
 };
+
+function setStatusLine(id, text) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+}
+
+/* loadStatus - diagnostic panel: is the analyzer alive, is the extension
+   running on the current page, and what has it done there */
+function loadStatus() {
+    try {
+        setStatusLine(
+            "status-version",
+            chrome.runtime?.getManifest?.().version ?? "?"
+        );
+    } catch (e) {}
+    try {
+        chrome.runtime.sendMessage({ type: "analyzerStatus" }, (r) => {
+            void chrome.runtime.lastError;
+            setStatusLine(
+                "status-analyzer",
+                r?.state
+                    ? r.state +
+                          (r.detections ? `, ${r.detections} detections` : "")
+                    : "not responding — remove and re-add the extension"
+            );
+        });
+    } catch (e) {
+        setStatusLine("status-analyzer", "unavailable");
+    }
+    try {
+        if (!chrome.tabs?.query) return;
+        chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+            if (!tabs?.[0]?.id) return;
+            chrome.tabs.sendMessage(tabs[0].id, { type: "pageStatus" }, (r) => {
+                void chrome.runtime.lastError;
+                if (!r) {
+                    setStatusLine(
+                        "status-page",
+                        "not running here — refresh the tab; works on http/https pages only"
+                    );
+                    return;
+                }
+                setStatusLine(
+                    "status-page",
+                    `${r.processed} media found, ${r.blurred} blurred, ${r.faces} faces revealed`
+                );
+                if (r.analyzer) setStatusLine("status-analyzer", r.analyzer);
+            });
+        });
+    } catch (e) {}
+}
 
 function initPopup() {
     loadLocalSettings()

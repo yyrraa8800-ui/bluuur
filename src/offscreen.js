@@ -7,15 +7,20 @@ var queue;
 var detector = new Detector();
 // resolves true when models are usable, false when every backend failed
 var modelsReady = Promise.resolve(false);
+// human-readable analyzer state, surfaced in the popup's status panel
+var modelState = "starting";
+var detectionCount = 0;
 
 // Try progressively simpler backends so detection always comes up somewhere:
 // humangl -> webgl -> wasm -> cpu (slow but universal)
 const loadModels = async () => {
     const backends = ["humangl", "webgl", "wasm", "cpu"];
+    modelState = "loading models";
     for (const backend of backends) {
         try {
             await detector.initHuman(backend);
             console.log("HB== models ready on backend:", backend);
+            modelState = "ready (" + backend + ")";
             return true;
         } catch (e) {
             console.warn("HB== backend failed:", backend, e?.message || e);
@@ -24,6 +29,7 @@ const loadModels = async () => {
     console.error(
         "HB== all backends failed to load models; media stays blurred (fail-safe)"
     );
+    modelState = "failed to load models";
     return false;
 };
 
@@ -90,6 +96,9 @@ const startListening = () => {
         if (request.type === "videoDetection") {
             handleVideoDetection(request, sender, sendResponse);
         }
+        if (request.type === "analyzerStatus") {
+            sendResponse({ state: modelState, detections: detectionCount });
+        }
         return true;
     });
 };
@@ -103,6 +112,7 @@ const runDetection = async (img, isVideo = false) => {
         const width = img.width || img.naturalWidth || 224;
         const height = img.height || img.naturalHeight || 224;
         const analyzed = detector.analyzeDetections(predictions, width, height);
+        detectionCount++;
         // Structured result for both images and video frames:
         // { shouldBlur, reasons, femalePresent, faces, bodies }
         return { type: "detection", ...analyzed };

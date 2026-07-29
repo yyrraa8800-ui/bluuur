@@ -26,6 +26,7 @@ import { setDetectionBackend } from "./modules/processing2";
 import {
     localImageDetection,
     localFrameDetection,
+    getAnalyzerState,
 } from "./modules/localDetection";
 
 setDetectionBackend({
@@ -37,7 +38,7 @@ const attachAllListeners = () => {
     attachStyleListener();
     attachObserversListener();
 
-    // listen for getCurrentWebsite from popup.js (top frame only)
+    // listen for getCurrentWebsite / pageStatus from popup.js (top frame only)
     if (window.self === window.top) {
         try {
             chrome.runtime.onMessage.addListener(
@@ -45,6 +46,19 @@ const attachAllListeners = () => {
                     if (request.type === "getCurrentWebsite") {
                         sendResponse({
                             currentWebsite: window.location.hostname,
+                        });
+                    } else if (request.type === "pageStatus") {
+                        sendResponse({
+                            host: window.location.hostname,
+                            processed: [
+                                ...document.querySelectorAll("img,video"),
+                            ].filter((el) => el.dataset.HBstatus).length,
+                            blurred: document.querySelectorAll(
+                                ".hb-blur, .hb-mask-base"
+                            ).length,
+                            faces: document.querySelectorAll(".hb-mask-window")
+                                .length,
+                            analyzer: getAnalyzerState(),
                         });
                     }
                 }

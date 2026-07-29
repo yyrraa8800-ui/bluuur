@@ -9,6 +9,10 @@ import { loadImage } from "./helpers.js";
 
 const detector = new Detector();
 let modelsReady = null;
+// human-readable analyzer state, surfaced in the popup's status panel
+let analyzerState = "idle (loads on first image)";
+
+const getAnalyzerState = () => analyzerState;
 
 // Models load lazily on the first detection request so pages without
 // media pay nothing.
@@ -16,10 +20,12 @@ const loadModelsOnce = () => {
     if (!modelsReady) {
         modelsReady = (async () => {
             const backends = ["humangl", "webgl", "wasm", "cpu"];
+            analyzerState = "loading models";
             for (const backend of backends) {
                 try {
                     await detector.initHuman(backend);
                     console.log("HB== models ready on backend:", backend);
+                    analyzerState = "ready (" + backend + ")";
                     return true;
                 } catch (e) {
                     console.warn(
@@ -32,6 +38,7 @@ const loadModelsOnce = () => {
             console.error(
                 "HB== all backends failed to load models; media stays blurred (fail-safe)"
             );
+            analyzerState = "failed to load models";
             return false;
         })();
     }
@@ -113,4 +120,4 @@ const localFrameDetection = async (canvas, video) => {
     }
 };
 
-export { localImageDetection, localFrameDetection };
+export { localImageDetection, localFrameDetection, getAnalyzerState };

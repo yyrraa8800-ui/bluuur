@@ -37293,14 +37293,18 @@ lBhEMohlFerLlBjEMohMVTEARDKCITsAk2AEgAAAkAAAAAAAAAAAAAAAAAAAAAAAASAAAAAAAAD/
   }
   const detector = new Detector();
   let modelsReady = null;
+  let analyzerState = "idle (loads on first image)";
+  const getAnalyzerState = () => analyzerState;
   const loadModelsOnce = () => {
     if (!modelsReady) {
       modelsReady = (async () => {
         const backends = ["humangl", "webgl", "wasm", "cpu"];
+        analyzerState = "loading models";
         for (const backend of backends) {
           try {
             await detector.initHuman(backend);
             console.log("HB== models ready on backend:", backend);
+            analyzerState = "ready (" + backend + ")";
             return true;
           } catch (e) {
             console.warn(
@@ -37313,6 +37317,7 @@ lBhEMohlFerLlBjEMohMVTEARDKCITsAk2AEgAAAkAAAAAAAAAAAAAAAAAAAAAAAASAAAAAAAAD/
         console.error(
           "HB== all backends failed to load models; media stays blurred (fail-safe)"
         );
+        analyzerState = "failed to load models";
         return false;
       })();
     }
@@ -37402,6 +37407,18 @@ lBhEMohlFerLlBjEMohMVTEARDKCITsAk2AEgAAAkAAAAAAAAAAAAAAAAAAAAAAAASAAAAAAAAD/
             if (request.type === "getCurrentWebsite") {
               sendResponse({
                 currentWebsite: window.location.hostname
+              });
+            } else if (request.type === "pageStatus") {
+              sendResponse({
+                host: window.location.hostname,
+                processed: [
+                  ...document.querySelectorAll("img,video")
+                ].filter((el) => el.dataset.HBstatus).length,
+                blurred: document.querySelectorAll(
+                  ".hb-blur, .hb-mask-base"
+                ).length,
+                faces: document.querySelectorAll(".hb-mask-window").length,
+                analyzer: getAnalyzerState()
               });
             }
           }

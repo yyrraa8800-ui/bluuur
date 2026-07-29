@@ -82,4 +82,10 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         sendResponse({});
         return true;
     }
+    if (request.type === "analyzerStatus") {
+        // detection runs in-page in this build; the page status line in
+        // the popup carries the real analyzer state
+        sendResponse({ state: "in-page (see page status)" });
+        return true;
+    }
 });

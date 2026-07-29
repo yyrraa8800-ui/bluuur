@@ -2,7 +2,7 @@
     "manifest_version": 3,
     "name": "HaramBlur Body Blur",
     "description": "Blurs bodies of women in images and videos while keeping faces visible. Orion/Safari-compatible build: detection runs in-page.",
-    "version": "0.3.2",
+    "version": "0.3.3",
     "permissions": ["storage"],
     "host_permissions": ["https://*/*", "http://*/*"],
     "author": "md.alganzory@gmail.com",

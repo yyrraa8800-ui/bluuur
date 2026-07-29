@@ -11,8 +11,8 @@ const attachAllListeners = () => {
     attachStyleListener();
     attachObserversListener();
 
-    // listen for getCurrentWebsite from popup.js (top frame only, so the
-    // popup always shows the page's own hostname, not an iframe's)
+    // listen for getCurrentWebsite / pageStatus from popup.js (top frame
+    // only, so the popup always shows the page's own numbers)
     if (window.self === window.top) {
         chrome.runtime.onMessage.addListener(
             (request, sender, sendResponse) => {
@@ -20,11 +20,22 @@ const attachAllListeners = () => {
                     sendResponse({
                         currentWebsite: window.location.hostname,
                     });
+                } else if (request.type === "pageStatus") {
+                    sendResponse(collectPageStatus());
                 }
             }
         );
     }
 };
+
+const collectPageStatus = () => ({
+    host: window.location.hostname,
+    processed: [...document.querySelectorAll("img,video")].filter(
+        (el) => el.dataset.HBstatus
+    ).length,
+    blurred: document.querySelectorAll(".hb-blur, .hb-mask-base").length,
+    faces: document.querySelectorAll(".hb-mask-window").length,
+});
 
 // run in every frame (top page and iframes) so embedded players and
 // iframe-hosted media are detected too
