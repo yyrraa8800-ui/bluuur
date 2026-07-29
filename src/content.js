@@ -28,6 +28,7 @@ const attachAllListeners = () => {
 
 // run in every frame (top page and iframes) so embedded players and
 // iframe-hosted media are detected too
+console.log("HB== content script active on", window.location.hostname);
 attachAllListeners();
 initMutationObserver();
 Settings.init()

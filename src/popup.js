@@ -2,11 +2,7 @@ var settings = {};
 
 initPopup();
 
-const refreshableSettings = [
-    "blurImages",
-    "blurVideos",
-    "whitelist",
-];
+const refreshableSettings = ["blurImages", "blurVideos", "whitelist"];
 
 const allSettings = ["blurAmount", ...refreshableSettings];
 
@@ -56,7 +52,14 @@ function getCurrentWebsite() {
 function loadLocalSettings() {
     return new Promise(function (resolve) {
         chrome.storage.sync.get(["hb-settings"], function (storage) {
-            settings = storage["hb-settings"];
+            // fall back to defaults if the install hasn't written them yet
+            settings = storage["hb-settings"] ?? {
+                status: true,
+                blurAmount: 20,
+                blurImages: true,
+                blurVideos: true,
+                whitelist: [],
+            };
             resolve();
         });
     });

@@ -191,14 +191,20 @@ class Detector {
         return this._human;
     }
 
-    initHuman = async () => {
-        this._human = new Human.Human(HUMAN_CONFIG);
+    initHuman = async (backend) => {
+        const config = backend ? { ...HUMAN_CONFIG, backend } : HUMAN_CONFIG;
+        this._human = new Human.Human(config);
         await this._human.load();
         this._human.tf.enableProdMode();
         // warmup the models
         const tensor = this._human.tf.zeros([1, 224, 224, 3]);
-        await this._human.detect(tensor);
+        const result = await this._human.detect(tensor);
         this._human.tf.dispose(tensor);
+        if (!result || result.error) {
+            throw new Error(
+                "Human warmup failed: " + (result?.error || "no result")
+            );
+        }
         console.log("HB==Human model warmed up");
     };
 

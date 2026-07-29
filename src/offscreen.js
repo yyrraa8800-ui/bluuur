@@ -5,19 +5,35 @@ import Settings from "./modules/settings.js";
 var settings;
 var queue;
 var detector = new Detector();
+// resolves true when models are usable, false when every backend failed
+var modelsReady = Promise.resolve(false);
 
+// Try progressively simpler backends so detection always comes up somewhere:
+// humangl -> webgl -> wasm -> cpu (slow but universal)
 const loadModels = async () => {
-    try {
-        await detector.initHuman();
-        detector.human.events?.addEventListener("error", (e) => {
-            chrome.runtime.sendMessage({ type: "reloadExtension" });
-        });
-    } catch (e) {
-        console.log("Error loading models", e);
+    const backends = ["humangl", "webgl", "wasm", "cpu"];
+    for (const backend of backends) {
+        try {
+            await detector.initHuman(backend);
+            console.log("HB== models ready on backend:", backend);
+            return true;
+        } catch (e) {
+            console.warn("HB== backend failed:", backend, e?.message || e);
+        }
     }
+    console.error(
+        "HB== all backends failed to load models; media stays blurred (fail-safe)"
+    );
+    return false;
 };
 
-const handleImageDetection = (request, sender, sendResponse) => {
+const handleImageDetection = async (request, sender, sendResponse) => {
+    await initPromise;
+    const ok = await modelsReady;
+    if (!ok) {
+        sendResponse({ type: "error", message: "models not available" });
+        return;
+    }
     queue.add(
         request.image,
         (result) => {
@@ -35,6 +51,12 @@ let frameImage = new Image();
 const handleVideoDetection = async (request, sender, sendResponse) => {
     const { frame } = request;
     const { data, timestamp } = frame;
+    await initPromise;
+    const ok = await modelsReady;
+    if (!ok) {
+        sendResponse({ result: "error" });
+        return;
+    }
     if (activeFrame) {
         sendResponse({ result: "skipped" });
         return;
@@ -61,7 +83,6 @@ const handleVideoDetection = async (request, sender, sendResponse) => {
 };
 
 const startListening = () => {
-    settings.listenForChanges();
     chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         if (request.type === "imageDetection") {
             handleImageDetection(request, sender, sendResponse);
@@ -95,24 +116,29 @@ const runDetection = async (img, isVideo = false) => {
 };
 
 const init = async () => {
-    let _settings = await new Promise((resolve) => {
-        chrome.runtime.sendMessage({ type: "getSettings" }, (settings) => {
-            resolve(settings);
-        });
-    });
-    settings = await Settings.init(_settings["hb-settings"]);
-    console.log("Settings loaded", settings);
+    let stored;
     try {
-        await loadModels();
-        console.log("Models loaded", detector.human);
-    } catch (error) {
-        console.log("Error loading models", error);
-        chrome.runtime.sendMessage({ type: "reloadExtension" });
-        return;
+        stored = await new Promise((resolve) => {
+            chrome.runtime.sendMessage({ type: "getSettings" }, (response) => {
+                void chrome.runtime.lastError;
+                resolve(response);
+            });
+        });
+    } catch (e) {
+        console.warn("HB== could not fetch settings, using defaults", e);
     }
+    // Fresh installs may not have stored settings yet — Settings falls back
+    // to defaults, and detection must never depend on this succeeding
+    settings = await Settings.init(stored?.["hb-settings"]);
+    console.log("HB== settings loaded", settings.getSettings());
 
     queue = new Queue(runDetection);
-    startListening();
+    modelsReady = loadModels();
+    await modelsReady;
 };
 
-init();
+// Attach the message listener synchronously, before any async setup:
+// requests that arrive while settings/models are still loading wait on
+// initPromise/modelsReady instead of going unanswered ("port closed")
+startListening();
+const initPromise = init();

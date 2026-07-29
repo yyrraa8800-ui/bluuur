@@ -21,6 +21,12 @@ const FRAME_RATE = 1000 / 25; // 25 fps
 // misses never reveal anything.
 const UNBLUR_STREAK = 6;
 
+// The offscreen analyzer takes a few seconds to boot after install/startup;
+// requests sent before its listener exists get no response. Retry instead of
+// giving up (the element stays fully blurred in the meantime).
+const IMG_RETRY_MAX = 12;
+const IMG_RETRY_DELAY = 3000; // ms
+
 let activeFrame = false;
 let canv, ctx;
 
@@ -55,6 +61,20 @@ const processImage = (node, STATUSES) => {
                 },
             },
             (response) => {
+                void chrome.runtime.lastError;
+                if (response === undefined) {
+                    // no listener answered: offscreen doc still booting.
+                    // Element stays fully blurred; try again shortly.
+                    const tries = parseInt(node.dataset.HBretries ?? 0) + 1;
+                    node.dataset.HBretries = tries;
+                    if (tries <= IMG_RETRY_MAX) {
+                        setTimeout(
+                            () => processImage(node, STATUSES),
+                            IMG_RETRY_DELAY
+                        );
+                        return;
+                    }
+                }
                 if (response?.type === "detection") {
                     node.dataset.HBstatus = STATUSES.PROCESSED;
                     if (response.shouldBlur) {
@@ -110,6 +130,7 @@ const processFrame = async (video, { width, height }) => {
                     },
                 },
                 (response) => {
+                    void chrome.runtime.lastError;
                     // revoke the object url to free up memory
                     URL.revokeObjectURL(data);
                     resolve(response);

@@ -34,7 +34,11 @@ const createOffscreenDoc = () => {
         .then((document) => {
             console.log("offscreen document created");
         })
-        .finally(() => {});
+        .catch((e) => {
+            // "single offscreen document" error on service worker restarts
+            // is expected — the existing document keeps working
+            console.log("HB== offscreen document:", e?.message || e);
+        });
 };
 
 createOffscreenDoc();
@@ -42,18 +46,25 @@ createOffscreenDoc();
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     if (request.type === "getSettings") {
         chrome.storage.sync.get(["hb-settings"], function (result) {
-            sendResponse(result["hb-settings"]);
+            // Fresh installs can race the onInstalled defaults write:
+            // always answer with a complete settings object
+            const stored = result["hb-settings"];
+            const merged = { ...defaultSettings, ...(stored || {}) };
+            if (!stored) {
+                chrome.storage.sync.set({ "hb-settings": merged });
+            }
+            sendResponse(merged);
 
-            const isVideoEnabled =
-                result["hb-settings"].status &&
-                result["hb-settings"].blurVideos;
-            chrome.contextMenus.update("enable-detection", {
-                enabled: isVideoEnabled,
-                checked: isVideoEnabled,
-                title: isVideoEnabled
-                    ? "Enabled for this video"
-                    : "Please enable video detection in settings",
-            });
+            const isVideoEnabled = merged.status && merged.blurVideos;
+            try {
+                chrome.contextMenus.update("enable-detection", {
+                    enabled: isVideoEnabled,
+                    checked: isVideoEnabled,
+                    title: isVideoEnabled
+                        ? "Enabled for this video"
+                        : "Please enable video detection in settings",
+                });
+            } catch (e) {}
         });
         return true;
     } else if (request.type === "video-status") {
@@ -70,13 +81,20 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 });
 
 // context menu: "enable detection on this video"
-chrome.contextMenus.create({
-    id: "enable-detection",
-    title: "Enable for this video",
-    contexts: ["all"],
-    type: "checkbox",
-    enabled: true,
-    checked: true,
+// (removeAll first: service worker restarts re-run this top-level code and
+// creating a duplicate id would throw)
+chrome.contextMenus.removeAll(() => {
+    chrome.contextMenus.create(
+        {
+            id: "enable-detection",
+            title: "Enable for this video",
+            contexts: ["all"],
+            type: "checkbox",
+            enabled: true,
+            checked: true,
+        },
+        () => void chrome.runtime.lastError
+    );
 });
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
