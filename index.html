@@ -1,0 +1,1756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0d0d12">
+<title>Scapula Quest</title>
+<!--
+  SCAPULA QUEST — single-file rehab adherence app.
+  Plain CSS (no Tailwind CDN) so the app works fully offline after first load.
+  All persistence is localStorage. Edit the CONFIG block near the top of the
+  <script> to change the programme, videos, XP or the physio access code.
+-->
+<style>
+/* ============ reset & tokens ============ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+:root{
+  --bg:#0d0d12; --panel:#17171f; --panel-2:#1e1e29; --panel-3:#262635;
+  --ink:#f2f2f5; --ink-2:#b9b9c6; --ink-3:#83838f;
+  --line:#2c2c3a; --line-soft:#22222e;
+  --accent:#3987e5; --accent-soft:#1c3a5e;
+  --good:#0ca30c; --warn:#fab219; --serious:#ec835a; --crit:#d03b3b;
+  --grass:#4caf50; --fighting:#e8603c; --psychic:#9085e9; --steel:#8fa3b5;
+  --xp:#f5c542; --rival:#e8603c;
+  --r:14px; --r-sm:10px;
+  --tap:48px;
+  --chart-surface:#1a1a19; --chart-grid:#2c2c2a; --chart-axis:#383835;
+  --chart-ink:#ffffff; --chart-ink2:#c3c2b7; --chart-muted:#898781;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70;
+}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-size:16px; line-height:1.45;
+  min-height:100dvh;
+  padding-bottom:calc(72px + env(safe-area-inset-bottom));
+}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--ink)}
+img,svg{max-width:100%;display:block}
+h1,h2,h3,h4{line-height:1.2;font-weight:700}
+a{color:var(--accent)}
+[hidden]{display:none!important}
+
+/* ============ layout ============ */
+#app{max-width:520px;margin:0 auto;padding:14px 14px 8px}
+.screen{animation:fadeIn .18s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.topbar h1{font-size:1.25rem}
+.topbar .sub{color:var(--ink-3);font-size:.8rem}
+
+.card{background:var(--panel);border:1px solid var(--line-soft);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.card h2{font-size:1.05rem;margin-bottom:8px}
+.card h3{font-size:.95rem;margin-bottom:6px}
+.muted{color:var(--ink-2)} .faint{color:var(--ink-3);font-size:.85rem}
+.small{font-size:.85rem}
+.center{text-align:center}
+.row{display:flex;gap:10px;align-items:center}
+.row.wrap{flex-wrap:wrap}
+.spread{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.stack>*+*{margin-top:10px}
+hr.sep{border:none;border-top:1px solid var(--line-soft);margin:12px 0}
+
+/* ============ buttons ============ */
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  min-height:var(--tap);padding:10px 18px;border-radius:var(--r-sm);
+  background:var(--panel-3);border:1px solid var(--line);
+  font-weight:600;font-size:.95rem;width:100%;text-align:center;
+  transition:transform .06s ease,background .15s ease;
+  user-select:none;-webkit-user-select:none;
+}
+.btn:active{transform:scale(.975)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.good{background:#0d3d16;border-color:#1a5c26;color:#7be08a}
+.btn.warn-line{background:transparent;border-color:var(--serious);color:var(--serious)}
+.btn.crit{background:#3d1414;border-color:#5c1f1f;color:#f0908f}
+.btn.ghost{background:transparent}
+.btn.slim{min-height:44px;padding:8px 14px;font-size:.9rem}
+.btn.auto{width:auto}
+.btn:disabled{opacity:.45;pointer-events:none}
+.btn-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* ============ nav ============ */
+#nav{
+  position:fixed;bottom:0;left:0;right:0;z-index:40;
+  background:rgba(13,13,18,.92);backdrop-filter:blur(10px);
+  border-top:1px solid var(--line-soft);
+  display:flex;justify-content:center;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+#nav .inner{display:flex;max-width:520px;width:100%}
+#nav button{
+  flex:1;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  color:var(--ink-3);font-size:.68rem;font-weight:600;
+}
+#nav button .ico{font-size:1.35rem;line-height:1}
+#nav button.on{color:var(--ink)}
+#nav button.on .ico{transform:translateY(-1px)}
+
+/* ============ check-in ============ */
+.pain-scale{margin:14px 0 6px}
+.pain-scale input[type=range]{width:100%;height:44px;accent-color:var(--accent)}
+.pain-val{font-size:2.4rem;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
+.pain-word{text-align:center;color:var(--ink-2);font-size:.85rem;min-height:1.3em}
+.yn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.yn button{min-height:var(--tap);border-radius:var(--r-sm);border:1px solid var(--line);background:var(--panel-3);font-weight:600}
+.yn button.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.yn button.sel.yes-bad{background:#4a2a12;border-color:var(--serious);color:var(--serious)}
+
+/* ============ exercise list ============ */
+.ex-item{
+  display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+  background:var(--panel);border:1px solid var(--line-soft);border-radius:var(--r);
+  padding:12px 14px;margin-bottom:10px;min-height:64px;
+}
+.ex-item .tick{
+  width:34px;height:34px;flex:none;border-radius:50%;
+  border:2px solid var(--line);display:flex;align-items:center;justify-content:center;
+  font-size:1rem;color:transparent;
+}
+.ex-item.done{opacity:.72}
+.ex-item.done .tick{background:var(--good);border-color:var(--good);color:#fff}
+.ex-item.skipped .tick{background:var(--panel-3);border-color:var(--ink-3);color:var(--ink-2)}
+.ex-item .nm{font-weight:700;font-size:.95rem}
+.ex-item .ds{color:var(--ink-3);font-size:.8rem}
+.ex-item.rival{border-color:var(--rival);box-shadow:0 0 0 1px var(--rival) inset}
+.type-chip{
+  display:inline-flex;align-items:center;gap:4px;font-size:.68rem;font-weight:700;
+  padding:2px 8px;border-radius:99px;color:#0d0d12;letter-spacing:.02em;
+}
+.type-mobility{background:var(--grass)} .type-strength{background:var(--fighting);color:#fff}
+.type-neural{background:var(--psychic);color:#0d0d12} .type-endurance{background:var(--steel)}
+.rival-chip{background:var(--rival);color:#fff}
+
+/* ============ modal / exercise view ============ */
+.modal{
+  position:fixed;inset:0;z-index:60;background:var(--bg);
+  overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:14px 14px calc(24px + env(safe-area-inset-bottom));
+  animation:slideUp .2s ease;
+}
+@keyframes slideUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.modal .inner{max-width:520px;margin:0 auto}
+.modal-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.modal-top .back{min-width:var(--tap);min-height:var(--tap);display:flex;align-items:center;justify-content:center;font-size:1.4rem;border-radius:var(--r-sm);background:var(--panel)}
+.video-box{border-radius:var(--r);overflow:hidden;background:var(--panel-2);margin:10px 0;position:relative}
+.video-box iframe{width:100%;aspect-ratio:16/9;border:0;display:block}
+.video-soon{aspect-ratio:16/9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--ink-3)}
+.video-soon .ico{font-size:2rem}
+.video-load{width:100%;aspect-ratio:16/9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--panel-2);color:var(--ink-2);font-weight:600}
+.video-load .play{width:56px;height:56px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:1.3rem;color:#fff}
+.cues{list-style:none;margin:8px 0}
+.cues li{padding:6px 0 6px 26px;position:relative}
+.cues li::before{content:"▸";position:absolute;left:6px;color:var(--accent)}
+.mistake{background:var(--panel-2);border-left:3px solid var(--serious);border-radius:6px;padding:8px 12px;font-size:.88rem;color:var(--ink-2);margin:8px 0}
+.verify-chip{display:inline-block;font-size:.7rem;color:var(--warn);border:1px solid #6b4d0a;border-radius:99px;padding:1px 8px;margin-top:6px}
+
+/* set tracker */
+.set-track{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.set-pill{
+  min-width:56px;min-height:52px;border-radius:var(--r-sm);border:2px solid var(--line);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;
+  font-weight:700;color:var(--ink-3);
+}
+.set-pill.done{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+.stepper{display:flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:var(--r-sm);overflow:hidden}
+.stepper button{min-width:var(--tap);min-height:var(--tap);font-size:1.3rem;background:var(--panel-3)}
+.stepper .val{min-width:64px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.timer-big{font-size:2.6rem;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;margin:6px 0}
+
+/* ============ creature / trainer ============ */
+.creature-stage{display:flex;flex-direction:column;align-items:center;padding:10px 0 4px}
+.creature-stage svg{width:min(58vw,220px);height:auto;filter:drop-shadow(0 8px 24px rgba(57,135,229,.25))}
+.creature-stage .breathe{animation:breathe 3.4s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.lvl-line{display:flex;align-items:baseline;gap:8px;justify-content:center;margin-top:4px}
+.lvl-line .lv{font-size:1.3rem;font-weight:800}
+.xp-bar{height:12px;border-radius:99px;background:var(--panel-3);overflow:hidden;margin:8px 0 2px}
+.xp-bar .fill{height:100%;background:linear-gradient(90deg,var(--xp),#f7d878);border-radius:99px;transition:width .6s cubic-bezier(.2,.9,.3,1.2)}
+.badges-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:8px}
+.badge-slot{aspect-ratio:1;border-radius:var(--r-sm);border:1px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:1.5rem;color:var(--ink-3)}
+.badge-slot.earned{border-style:solid;border-color:var(--xp);background:linear-gradient(180deg,#2a2415,#1e1c12);color:var(--ink)}
+.badge-slot .bn{font-size:.6rem;font-weight:700;text-align:center;color:var(--ink-3)}
+.badge-slot.earned .bn{color:var(--xp)}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat-tile{background:var(--panel-2);border-radius:var(--r-sm);padding:12px}
+.stat-tile .v{font-size:1.5rem;font-weight:800}
+.stat-tile .k{font-size:.75rem;color:var(--ink-3);font-weight:600;letter-spacing:.02em}
+
+/* ============ banners & safety ============ */
+.banner-crit{
+  background:#2d1213;border:1px solid var(--crit);border-radius:var(--r);
+  padding:14px;margin-bottom:12px;font-weight:600;
+}
+.banner-crit .t{color:#f0908f;font-weight:800;display:flex;gap:8px;align-items:center;margin-bottom:4px}
+.redflag{background:#15151a;border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:12px}
+.redflag h2{color:var(--ink);font-size:1.05rem;margin-bottom:8px}
+.redflag ul{margin:8px 0 8px 20px}
+.redflag li{margin:6px 0}
+.hurt-btn{
+  width:100%;min-height:var(--tap);border-radius:var(--r-sm);
+  border:1px solid var(--serious);color:var(--serious);background:transparent;
+  font-weight:700;margin-top:10px;
+}
+.recovery-hero{text-align:center;padding:16px 6px}
+.recovery-hero .big{font-size:3rem}
+
+/* ============ dex ============ */
+.filter-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}
+.filter-row button{flex:none;min-height:40px;padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:var(--panel);font-size:.82rem;font-weight:600;color:var(--ink-2)}
+.filter-row button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* ============ history / chart ============ */
+.chart-wrap{background:var(--chart-surface);border-radius:var(--r);padding:12px 8px 6px;overflow-x:auto}
+.chart-legend{display:flex;gap:14px;flex-wrap:wrap;margin:8px 4px 2px;font-size:.75rem;color:var(--chart-ink2)}
+.chart-legend .li{display:flex;align-items:center;gap:6px}
+.chart-legend .dot{width:9px;height:9px;border-radius:50%}
+.sess-log{width:100%;border-collapse:collapse;font-size:.82rem}
+.sess-log th{text-align:left;color:var(--ink-3);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+.sess-log td{padding:8px;border-bottom:1px solid var(--line-soft);font-variant-numeric:tabular-nums}
+
+/* ============ evolution ============ */
+.evo-overlay{
+  position:fixed;inset:0;z-index:80;background:radial-gradient(circle at 50% 45%,#1c2b4a,var(--bg) 75%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px;text-align:center;
+}
+.evo-sprite{width:min(60vw,230px)}
+.evo-sprite.charging{animation:evoCharge 1.5s ease-in-out infinite}
+@keyframes evoCharge{0%,100%{filter:brightness(1)}50%{filter:brightness(3) saturate(0);transform:scale(1.06)}}
+.evo-sprite.reveal{animation:evoReveal .9s cubic-bezier(.2,1.4,.4,1)}
+@keyframes evoReveal{0%{transform:scale(.3);filter:brightness(6) saturate(0)}70%{filter:brightness(1.6)}100%{transform:scale(1);filter:none}}
+.evo-flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:81}
+.evo-flash.go{animation:flash .7s ease}
+@keyframes flash{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
+.sparkle{position:absolute;font-size:1.2rem;animation:spark 1.6s ease-out forwards}
+@keyframes spark{0%{transform:translate(0,0) scale(.4);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.2);opacity:0}}
+
+/* toast */
+#toast{
+  position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  background:var(--panel-3);border:1px solid var(--line);border-radius:99px;
+  padding:10px 20px;font-weight:600;font-size:.9rem;z-index:90;opacity:0;pointer-events:none;
+  transition:opacity .25s ease;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;
+}
+#toast.show{opacity:1}
+
+.footer-links{text-align:center;padding:18px 0 8px;font-size:.8rem;color:var(--ink-3)}
+.footer-links a{color:var(--ink-3);text-decoration:underline;padding:8px 6px;display:inline-block}
+input.text,input[type=number].text{
+  width:100%;min-height:var(--tap);background:var(--panel-2);border:1px solid var(--line);
+  border-radius:var(--r-sm);padding:10px 14px;
+}
+.battle-crit{display:flex;gap:10px;align-items:flex-start;padding:8px 0}
+.battle-crit .cb{width:28px;height:28px;flex:none;border:2px solid var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;color:transparent;margin-top:1px}
+.battle-crit.ok .cb{background:var(--good);border-color:var(--good);color:#fff}
+.progress-note{background:#132a17;border:1px solid #1a5c26;border-radius:var(--r-sm);padding:10px 14px;color:#9fe3a9;font-size:.88rem;margin:8px 0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav id="nav" aria-label="Main navigation"><div class="inner" id="navInner"></div></nav>
+<div id="toast" role="status"></div>
+<script>
+"use strict";
+/* ================================================================
+   CONFIG — everything editable lives between here and "END CONFIG".
+   App logic below never hardcodes programme content.
+   ================================================================ */
+
+/* Physio access code. Unlocks the Physio view and confirms Gym Leader
+   Battles. Change it before giving the patient the link. */
+const PHYSIO_CODE = "SCAP2026";
+
+/* ---------- VIDEOS ----------
+   type: "youtube" (unlisted, embedded via youtube-nocookie.com).
+   Replace PASTE_ID_HERE with the ID from the video URL
+   (youtube.com/watch?v=THIS_PART). Placeholders render a tidy
+   "video coming soon" state — never a broken embed. */
+const VIDEOS = {
+  "median-nerve-slider":   { type:"youtube", id:"PASTE_ID_HERE", start:0 },
+  "wall-slide":            { type:"youtube", id:"PASTE_ID_HERE", start:0 },
+  "prone-scap-set":        { type:"youtube", id:"PASTE_ID_HERE", start:0 },
+  "scalene-stretch":       { type:"youtube", id:"PASTE_ID_HERE", start:0 },
+  "levator-stretch":       { type:"youtube", id:"PASTE_ID_HERE", start:0 },
+  "pec-minor-doorway":     { type:"youtube", id:"PASTE_ID_HERE", start:0 },
+  "foam-roller-ext":       { type:"youtube", id:"PASTE_ID_HERE", start:0 },
+  "open-book":             { type:"youtube", id:"PASTE_ID_HERE", start:0 },
+  "prone-v-raise":         { type:"youtube", id:"PASTE_ID_HERE", start:0 },
+  "backward-rocking-dal":  { type:"youtube", id:"PASTE_ID_HERE", start:0 },
+  "prone-horiz-ext-er":    { type:"youtube", id:"PASTE_ID_HERE", start:0 },
+  "prone-er-90":           { type:"youtube", id:"PASTE_ID_HERE", start:0 },
+  "push-up-plus":          { type:"youtube", id:"PASTE_ID_HERE", start:0 },
+  "dynamic-hug":           { type:"youtube", id:"PASTE_ID_HERE", start:0 },
+  "band-row":              { type:"youtube", id:"PASTE_ID_HERE", start:0 },
+  "kb-deadlift":           { type:"youtube", id:"PASTE_ID_HERE", start:0 },
+  "dnf-hold":              { type:"youtube", id:"PASTE_ID_HERE", start:0 },
+  "trap-bar-dl":           { type:"youtube", id:"PASTE_ID_HERE", start:0 },
+  "chest-supported-row":   { type:"youtube", id:"PASTE_ID_HERE", start:0 },
+  "lat-pulldown":          { type:"youtube", id:"PASTE_ID_HERE", start:0 },
+  "db-bench":              { type:"youtube", id:"PASTE_ID_HERE", start:0 },
+  "farmers-carry":         { type:"youtube", id:"PASTE_ID_HERE", start:0 },
+  "landmine-press":        { type:"youtube", id:"PASTE_ID_HERE", start:0 },
+  "shrug-test":            { type:"youtube", id:"PASTE_ID_HERE", start:0 },
+};
+
+/* ---------- EXERCISES ----------
+   Fields:
+   id / name (clinical) / move (in-game move name) / type (mobility|strength|neural|endurance)
+   dose: {sets, reps, hold(s), perSide, time} — doseText is what's shown.
+   cues: 3–4 short cues. mistakes: one "common mistakes" line.
+   verify:true  = cue/mistake text was written by the app author beyond the
+                  clinical plan and is awaiting physio sign-off (shows a chip).
+   dropOnLight  = removed on a reduced ("light training day") session.
+   tracksLoad   = shows a load (kg) input + personal-best + progression rule.
+   isRival      = the Rival Battle exercise (floor lift). Extra XP, symptom
+                  response logged separately, flagged visually.
+   compound     = new Phase-3 compound lift: gets a 24 h hold + next-day check-in.
+*/
+const EXERCISES = {
+ /* ------- Phase 1 ------- */
+ "median-nerve-slider": { name:"Median nerve slider", move:"Nerve Glide", type:"neural",
+   dose:{sets:3,reps:10}, doseText:"3 × 10", target:"Neural mobility",
+   cues:["Arm out to the side, elbow bent","Straighten the elbow as your head tilts toward that arm","Bend the elbow as your head tilts away","Gentle gliding feel only — never push into pain or tingling"],
+   mistakes:"Holding it as a stretch — it slides, it doesn't stretch.", verify:true, video:"median-nerve-slider" },
+ "wall-slide": { name:"Wall slide (forearms)", move:"Wing Rise", type:"strength",
+   dose:{sets:2,reps:10}, doseText:"2 × 10", target:"Serratus anterior",
+   cues:["Forearms on the wall, elbows shoulder-width","Slide up slowly","Push the wall away at the top (protract)","Keep the shrug out of it"],
+   mistakes:"Shrugging up with the upper traps instead of pushing the wall away.", verify:true, video:"wall-slide" },
+ "prone-scap-set": { name:"Prone scapular setting (no arm lift)", move:"Anchor Stance", type:"strength",
+   dose:{sets:2,reps:10,hold:5}, doseText:"2 × 10 · 5 s hold", target:"Lower & mid trapezius",
+   cues:["Lie face down, arms by your sides","Gently draw the shoulder blade down and in","Hold 5 seconds — the arm stays on the floor","Effort about 3/10, not a squeeze"],
+   mistakes:"Turning it into a hard squeeze — this is a setting drill, not a rep-out.", verify:true, video:"prone-scap-set" },
+ "scalene-stretch": { name:"Middle scalene stretch", move:"Neck Unwind", type:"mobility",
+   dose:{sets:3,hold:25,perSide:true}, doseText:"3 × 25 s each side", target:"Unload middle scalene",
+   cues:["Sit tall, anchor the shoulder down (hand under thigh)","Tilt your ear to the opposite shoulder","Ease in — mild stretch, no tingling into the arm"],
+   mistakes:"Pulling into tingling — back off if the arm starts talking.", verify:true, video:"scalene-stretch" },
+ "levator-stretch": { name:"Levator scapulae stretch", move:"Crest Release", type:"mobility",
+   dose:{sets:3,hold:25,perSide:true}, doseText:"3 × 25 s each side", target:"Unload levator scapulae",
+   cues:["Anchor the shoulder down","Turn your nose toward the opposite armpit","Guide gently with the other hand","Mild stretch only"],
+   mistakes:"Cranking with the hand — the hand guides, it doesn't pull.", verify:true, video:"levator-stretch" },
+ "pec-minor-doorway": { name:"Pec minor doorway stretch", move:"Gate Opener", type:"mobility",
+   dose:{sets:3,hold:30}, doseText:"3 × 30 s", target:"Unload anterior tilt",
+   cues:["Forearm on the doorframe, elbow just above shoulder height","Step gently through the doorway","Feel it across the front of the shoulder, not in the arm"],
+   mistakes:"Elbow too high or twisting the trunk to chase a bigger stretch.", verify:true, video:"pec-minor-doorway" },
+ "foam-roller-ext": { name:"Foam roller thoracic extension", move:"Spine Arc", type:"mobility",
+   dose:{reps:10}, doseText:"10 slow reps", target:"Thoracic mobility",
+   cues:["Roller across the mid-back, hands behind head","Extend back over the roller slowly","Ribs stay down — extend the mid-back, not the lower back"],
+   mistakes:"Flaring the ribs and arching the lower back instead of the mid-back.", verify:true, video:"foam-roller-ext" },
+ "open-book": { name:"Open-book thoracic rotation", move:"Page Turn", type:"mobility",
+   dose:{reps:10,perSide:true}, doseText:"10 each side", target:"Thoracic mobility",
+   cues:["Side-lying, knees stacked at 90°","Open the top arm like a book cover","Follow the hand with your eyes","Knees stay glued together"],
+   mistakes:"Letting the knees separate so the rotation comes from the lower back.", verify:true, video:"open-book" },
+
+ /* ------- Phase 2 ------- */
+ "median-nerve-slider-m": { name:"Median nerve slider (maintenance)", move:"Nerve Glide", type:"neural",
+   dose:{sets:2,reps:10}, doseText:"2 × 10", target:"Neural mobility",
+   cues:["Same slider as Route 1 — smooth and easy","Gentle gliding feel only, never pain or tingling"],
+   mistakes:"Rushing it now that it's familiar.", verify:true, video:"median-nerve-slider" },
+ "prone-v-raise": { name:"Prone V-raise", move:"V-Wing Strike", type:"strength", star:true,
+   dose:{sets:3,reps:12}, doseText:"3 × 10–12", target:"Lower trapezius ★",
+   cues:["Face down, arms at ~135° (a V shape)","Thumbs up","Lift by drawing the shoulder blades down and in first","Lower slowly"],
+   mistakes:"Leading with a shrug instead of setting the blade first.", verify:true, tracksLoad:true, video:"prone-v-raise" },
+ "backward-rocking-dal": { name:"Backward rocking diagonal arm lift", move:"Diagonal Surge", type:"strength", star:true,
+   dose:{sets:3,reps:10,perSide:true}, doseText:"3 × 8–10 each side", target:"Lower trap + serratus ★",
+   cues:["On all fours, rock back toward your heels","Reach one arm forward on the diagonal, thumb up","Long reach — lengthen through the blade","Keep the neck relaxed"],
+   mistakes:"Losing the rock-back position to chase a higher lift.", verify:true, video:"backward-rocking-dal" },
+ "prone-horiz-ext-er": { name:"Prone horizontal extension w/ external rotation", move:"T-Spread", type:"strength",
+   dose:{sets:3,reps:10}, doseText:"3 × 10", target:"Middle trap + rhomboids",
+   cues:["Face down, arms out to the sides","Thumbs rotate to the ceiling","Lift the arms by squeezing the blades together gently","No neck extension"],
+   mistakes:"Poking the chin forward and lifting with the neck.", verify:true, dropOnLight:true, video:"prone-horiz-ext-er" },
+ "prone-er-90": { name:"Prone external rotation at 90° abduction", move:"Cuff Guard", type:"strength",
+   dose:{sets:3,reps:12}, doseText:"3 × 12", target:"Lower trap + rotator cuff",
+   cues:["Face down, upper arm supported at 90° out to the side","Rotate the forearm up toward the ceiling","Upper arm stays on the support","Slow on the way down"],
+   mistakes:"Lifting the whole arm off the support instead of rotating.", verify:true, dropOnLight:true, video:"prone-er-90" },
+ "push-up-plus": { name:"Push-up plus", move:"Full Punch-Out", type:"strength", star:true,
+   dose:{sets:3,reps:10}, doseText:"3 × 10", target:"Serratus anterior ★",
+   cues:["Push-up position (knees down is fine to start)","At the top, keep pushing — round the upper back slightly","Full protraction at the top of every rep","Body stays in one line"],
+   mistakes:"Skipping the 'plus' — the extra push at the top is the exercise.", verify:true, dropOnLight:true, tracksLoad:false, video:"push-up-plus" },
+ "dynamic-hug": { name:"Dynamic hug (light band)", move:"Band Embrace", type:"strength",
+   dose:{sets:3,reps:12}, doseText:"3 × 12", target:"Serratus anterior",
+   cues:["Light band around the upper back, ends in each hand","Hug forward and around, reaching long","Let the shoulder blades wrap around the ribcage","Control the return"],
+   mistakes:"Using a band heavy enough to bring the shrug back in.", verify:true, video:"dynamic-hug" },
+ "band-row": { name:"Band row (elbows 45°, mid-range)", move:"Drawback", type:"strength",
+   dose:{sets:3,reps:12}, doseText:"3 × 12", target:"Rhomboids + mid trapezius",
+   cues:["Elbows at about 45° from your sides","Row through the middle of the range only","Blades glide together — no pinching at the end","Shoulders stay away from the ears"],
+   mistakes:"Rowing to full squeeze — this one stays mid-range for now.", verify:true, video:"band-row" },
+ "kb-deadlift": { name:"Hip hinge → light kettlebell deadlift", move:"Groundbreaker", type:"strength", star:true,
+   dose:{sets:3,reps:8}, doseText:"3 × 8", target:"THE KEY MOVEMENT ★",
+   cues:["Push the hips back, chest proud","Let the blades sit set — not shrugged, not pinned","Stand up through the whole foot","Lower with the same hinge"],
+   mistakes:"Rounding or over-arching to reach the floor instead of hinging.", verify:true,
+   dropOnLight:true, tracksLoad:true, isRival:true, video:"kb-deadlift" },
+ "dnf-hold": { name:"Deep neck flexor hold (chin nod, supine)", move:"Steady Gaze", type:"endurance",
+   dose:{sets:3,hold:30}, doseText:"3 × 30 s", target:"Deep cervical flexors",
+   cues:["Lying on your back","Gently nod the chin — like starting a slow 'yes'","Hold the nod 30 s, breathing normally","The big front-of-neck muscles stay soft"],
+   mistakes:"Lifting the head off the floor — it's a nod, not a crunch.", verify:true, video:"dnf-hold" },
+
+ /* ------- Phase 3 ------- */
+ "wu-v-raise": { name:"Warm-up: Prone V-raise", move:"V-Wing Strike", type:"strength",
+   dose:{sets:2,reps:10}, doseText:"2 × 10", target:"Lower trap (warm-up)",
+   cues:["Same as Route 2 — blades set first, thumbs up"], mistakes:"Treating the warm-up as a max effort.", verify:true, tracksLoad:true, video:"prone-v-raise" },
+ "wu-push-up-plus": { name:"Warm-up: Push-up plus", move:"Full Punch-Out", type:"strength",
+   dose:{sets:2,reps:10}, doseText:"2 × 10", target:"Serratus (warm-up)",
+   cues:["Full protraction at the top of every rep"], mistakes:"Skipping the plus.", verify:true, video:"push-up-plus" },
+ "wu-band-row": { name:"Warm-up: Band row", move:"Drawback", type:"strength",
+   dose:{sets:2,reps:12}, doseText:"2 × 12", target:"Mid trap (warm-up)",
+   cues:["Elbows 45°, mid-range, no end-range pinch"], mistakes:"Going heavy — it's a warm-up.", verify:true, video:"band-row" },
+ "trap-bar-dl": { name:"Trap bar / elevated deadlift", move:"Groundbreaker II", type:"strength", star:true,
+   dose:{sets:3,reps:8}, doseText:"3 × 8 · start ~40% of previous working weight", target:"THE KEY MOVEMENT ★",
+   cues:["Start from elevated blocks","~40% of your old working weight — no heroics on day one","Blades set, hinge, stand through the whole foot","Progress elevated → floor over 2–3 weeks"],
+   mistakes:"Jumping back to old numbers because it feels easy.", verify:true,
+   dropOnLight:true, tracksLoad:true, isRival:true, compound:true, video:"trap-bar-dl" },
+ "chest-supported-row": { name:"Chest-supported row", move:"Anchored Drawback", type:"strength",
+   dose:{sets:3,reps:10}, doseText:"3 × 10", target:"Mid trap + rhomboids · progress → seated cable → bent-over",
+   cues:["Chest stays glued to the pad","Row without shrugging","Control the lowering"],
+   mistakes:"Lifting the chest off the pad to cheat the weight up.", verify:true,
+   dropOnLight:true, tracksLoad:true, compound:true, video:"chest-supported-row" },
+ "lat-pulldown": { name:"Lat pulldown (neutral grip)", move:"Skyline Pull", type:"strength",
+   dose:{sets:3,reps:10}, doseText:"3 × 10", target:"Lats + lower trap",
+   cues:["Neutral grip","Full depression at the bottom","No shrug at the top — let the blades rise, don't hitch"],
+   mistakes:"Hitching the shoulders at the top instead of letting the blades travel.", verify:true,
+   dropOnLight:true, tracksLoad:true, compound:true, video:"lat-pulldown" },
+ "db-bench": { name:"Push-up → DB bench press", move:"Piston Press", type:"strength",
+   dose:{sets:3,reps:10}, doseText:"3 × 10", target:"Press pattern + serratus",
+   cues:["Start from push-ups, progress to dumbbell bench","Full protraction at lockout","Smooth lowering, no bounce"],
+   mistakes:"Cutting the lockout short — reach through at the top.", verify:true,
+   dropOnLight:true, tracksLoad:true, compound:true, video:"db-bench" },
+ "farmers-carry": { name:"Farmer's carry", move:"Iron March", type:"endurance",
+   dose:{sets:2,dist:30}, doseText:"2 × 30 m", target:"Loaded scapular endurance",
+   cues:["Stand tall, blades set — not shrugged, not slumped","Walk with normal steps","Grip hard, breathe normally"],
+   mistakes:"Letting the loaded side hitch up toward the ear as you fatigue.", verify:true,
+   dropOnLight:true, tracksLoad:true, video:"farmers-carry" },
+ "landmine-press": { name:"Landmine press", move:"Comet Drive", type:"strength",
+   dose:{sets:3,reps:8}, doseText:"3 × 8", target:"Overhead pattern — last movement to return",
+   cues:["This one comes back last — don't rush it in","Progress half-kneeling → standing","Reach long at the top — let the blade rotate up","Ribs stay down"],
+   mistakes:"Adding it before the rest of Route 3 is comfortable.", verify:true,
+   dropOnLight:true, tracksLoad:true, compound:true, video:"landmine-press" },
+
+ /* ------- Phase 4 / graduation ------- */
+ "shrug-test": { name:"Shrug (graduation test)", move:"Summit Trial", type:"strength", star:true,
+   dose:{sets:2,reps:8,hold:3}, doseText:"Light load · 3 s hold at the top", target:"Upper trap — the final gate",
+   cues:["Light load only","Shrug up, hold 3 seconds, lower slowly","Any symptom reproduction = not finished yet, and that's fine"],
+   mistakes:"Loading it like a working set — this is a test, not training.", verify:true,
+   tracksLoad:true, video:"shrug-test" },
+};
+
+/* ---------- PHASES ---------- */
+const PHASES = [
+ { num:1, id:"route1", name:"Route 1", title:"The Warm-Up Woods", weeks:"Week 1",
+   goal:"Desensitise, restore mobility, wake up lower trap and serratus.",
+   daysPerWeek:7, minutes:12, restAllowance:1,
+   exercises:["median-nerve-slider","wall-slide","prone-scap-set","scalene-stretch","levator-stretch","pec-minor-doorway","foam-roller-ext","open-book"],
+   badge:{icon:"🌿", name:"Woods Badge"},
+   battle:{ title:"Gym Leader: Warden of the Woods",
+     criteria:["Wall slide × 10 with no symptom increase","No floor-lift pain in the last 3 days"] } },
+ { num:2, id:"route2", name:"Route 2", title:"Scapula Ridge", weeks:"Weeks 2–3",
+   goal:"Load the stabilisers in low-upper-trap positions. Rebuild the floor lift.",
+   daysPerWeek:5, minutes:25, restAllowance:2,
+   exercises:["median-nerve-slider-m","prone-v-raise","backward-rocking-dal","prone-horiz-ext-er","prone-er-90","push-up-plus","dynamic-hug","band-row","kb-deadlift","dnf-hold"],
+   badge:{icon:"⛰️", name:"Ridge Badge"},
+   battle:{ title:"Gym Leader: Master of the Ridge",
+     criteria:["Hinge to floor and lift 20 kg — clean form, no symptom reproduction","Prone V-raise × 12 with 2 kg","No paraesthesia at rest or during daily activity"] } },
+ { num:3, id:"route3", name:"Route 3", title:"Iron Gym", weeks:"Weeks 4–5",
+   goal:"Back to compound lifting. Each new lift gets a 24-hour hold before progressing.",
+   daysPerWeek:4, minutes:35, restAllowance:3,
+   exercises:["wu-v-raise","wu-push-up-plus","wu-band-row","trap-bar-dl","chest-supported-row","lat-pulldown","db-bench","farmers-carry","landmine-press"],
+   badge:{icon:"🏋️", name:"Iron Badge"},
+   battle:{ title:"Gym Leader: Iron Gym Champion",
+     criteria:["Trap bar pulled from the floor with clean form","All Route 3 lifts symptom-free for a week","Landmine press progressed to standing"] } },
+ { num:4, id:"route4", name:"Champion's Road", title:"Champion's Road", weeks:"Week 6+",
+   goal:"Progressive return to previous working loads over 3–4 weeks. The graduation test is shrugs — the last thing to return.",
+   daysPerWeek:4, minutes:45, restAllowance:3,
+   exercises:["wu-v-raise","wu-push-up-plus","wu-band-row","trap-bar-dl","chest-supported-row","lat-pulldown","db-bench","farmers-carry","landmine-press"],
+   badge:{icon:"👑", name:"Champion Badge"},
+   battle:{ title:"The Graduation Test: Shrugs",
+     criteria:["Light-load shrug, 3 s hold — zero symptom reproduction","Working loads back to pre-injury numbers","Physio sign-off"],
+     isGraduation:true } },
+];
+
+/* Post-game maintenance (indefinite): 2 sessions/week of accessory work. */
+const MAINTENANCE = {
+  name:"Post-Game: Elite Four Circuit", daysPerWeek:2, restAllowance:4,
+  exercises:["wu-v-raise","wu-push-up-plus","wu-band-row","prone-er-90","farmers-carry"],
+  goal:"2 sessions a week of scapular accessory work — indefinitely. Champions keep training."
+};
+
+/* ---------- SAFETY (thresholds per clinical plan §4) ---------- */
+const SAFETY = {
+  painLightMin:4, painLightMax:5,   // 4–5 → offer light day
+  painRecovery:6,                    // ≥6 → forced recovery day
+  tinglingConsecutiveForBanner:2,    // 2 consecutive check-ins → physio banner
+  progression:{ painMax:3, consecutiveSessions:2, pctLow:5, pctHigh:10 },
+  redFlags:[
+    "Weakness in the arm or hand, or dropping things",
+    "Tingling or pins and needles in BOTH arms",
+    "Changes in walking or balance",
+    "Pain that wakes you every night",
+  ],
+};
+
+/* ---------- XP & LEVELS ---------- */
+const XP = {
+  perExercise:10, fullSessionBonus:20, rivalBonus:15, recoveryDay:15,
+  startLevel:5,
+  // cumulative XP required to reach level L (from start level)
+  toReach(L){ return L<=this.startLevel ? 0 : Math.round(11*Math.pow(L-this.startLevel,1.6)); },
+  maxLevel:60,
+};
+
+/* ---------- CREATURE LINE (original creatures — no third-party game assets) ---------- */
+const TYPE_META = {
+  mobility:{label:"Mobility", cls:"type-mobility", game:"Grass"},
+  strength:{label:"Strength", cls:"type-strength", game:"Fighting"},
+  neural:{label:"Neural", cls:"type-neural", game:"Psychic"},
+  endurance:{label:"Endurance", cls:"type-endurance", game:"Steel"},
+};
+const CREATURES = [
+ { species:"Scapling", stage:1, flavor:"A small winged creature shaped like a shoulder blade. Timid, but it never stops flapping.",
+   svg:`<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Scapling">
+    <ellipse cx="100" cy="172" rx="46" ry="10" fill="#000" opacity=".25"/>
+    <path d="M58 108 Q30 84 26 52 Q52 62 66 84 Z" fill="#2f8f83"/>
+    <path d="M142 108 Q170 84 174 52 Q148 62 134 84 Z" fill="#2f8f83"/>
+    <path d="M100 42 Q146 46 148 96 Q150 140 100 162 Q50 140 52 96 Q54 46 100 42 Z" fill="#49bfae"/>
+    <path d="M100 42 Q146 46 148 96 Q149 118 128 140 Q120 96 100 42 Z" fill="#3aa596" opacity=".6"/>
+    <circle cx="82" cy="96" r="9" fill="#12222a"/><circle cx="118" cy="96" r="9" fill="#12222a"/>
+    <circle cx="85" cy="93" r="3" fill="#fff"/><circle cx="121" cy="93" r="3" fill="#fff"/>
+    <path d="M92 118 Q100 124 108 118" stroke="#12222a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <path d="M96 34 Q100 20 110 24" stroke="#2f8f83" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <ellipse cx="70" cy="112" rx="6" ry="4" fill="#f5a8b0" opacity=".55"/>
+    <ellipse cx="130" cy="112" rx="6" ry="4" fill="#f5a8b0" opacity=".55"/>
+   </svg>` },
+ { species:"Traptix", stage:2, flavor:"Broader and more angular. Its trapezoid crest locks steady under load.",
+   svg:`<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Traptix">
+    <ellipse cx="100" cy="176" rx="56" ry="10" fill="#000" opacity=".25"/>
+    <path d="M50 96 Q14 76 8 36 Q46 48 62 76 Z" fill="#4a3aa7"/>
+    <path d="M150 96 Q186 76 192 36 Q154 48 138 76 Z" fill="#4a3aa7"/>
+    <path d="M100 30 L152 60 L146 130 Q140 158 100 168 Q60 158 54 130 L48 60 Z" fill="#6a5ad0"/>
+    <path d="M100 30 L152 60 L146 130 Q143 145 122 156 Q118 90 100 30 Z" fill="#5847bb" opacity=".7"/>
+    <path d="M74 58 L100 42 L126 58 L100 70 Z" fill="#9085e9"/>
+    <circle cx="80" cy="96" r="10" fill="#141024"/><circle cx="120" cy="96" r="10" fill="#141024"/>
+    <circle cx="83" cy="92" r="3.4" fill="#fff"/><circle cx="123" cy="92" r="3.4" fill="#fff"/>
+    <path d="M88 122 Q100 130 112 122" stroke="#141024" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M66 140 L78 150 M134 140 L122 150" stroke="#4a3aa7" stroke-width="6" stroke-linecap="round"/>
+   </svg>` },
+ { species:"Rhombarion", stage:3, flavor:"Full-winged and unshakeable. Nothing it picks up ever feels heavy again.",
+   svg:`<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Rhombarion">
+    <ellipse cx="100" cy="182" rx="64" ry="10" fill="#000" opacity=".25"/>
+    <path d="M44 90 Q2 66 0 18 Q44 34 62 68 Z" fill="#b8862b"/>
+    <path d="M156 90 Q198 66 200 18 Q156 34 138 68 Z" fill="#b8862b"/>
+    <path d="M52 100 Q20 86 12 52 Q48 60 64 84 Z" fill="#e0aa45"/>
+    <path d="M148 100 Q180 86 188 52 Q152 60 136 84 Z" fill="#e0aa45"/>
+    <path d="M100 18 L156 74 L128 156 Q116 174 100 176 Q84 174 72 156 L44 74 Z" fill="#f2c14e"/>
+    <path d="M100 18 L156 74 L128 156 Q120 168 106 173 Q112 90 100 18 Z" fill="#d9a838" opacity=".75"/>
+    <path d="M100 34 L128 62 L100 78 L72 62 Z" fill="#fff3d1" opacity=".8"/>
+    <circle cx="80" cy="98" r="10" fill="#231a06"/><circle cx="120" cy="98" r="10" fill="#231a06"/>
+    <circle cx="83" cy="94" r="3.4" fill="#fff"/><circle cx="123" cy="94" r="3.4" fill="#fff"/>
+    <path d="M86 124 Q100 134 114 124" stroke="#231a06" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M64 148 L80 160 M136 148 L120 160" stroke="#b8862b" stroke-width="7" stroke-linecap="round"/>
+    <path d="M96 12 L100 0 L104 12" stroke="#e0aa45" stroke-width="4" fill="none" stroke-linecap="round"/>
+   </svg>` },
+];
+/* Evolution moments: end of Phase 1 → stage 2, end of Phase 2 → stage 3.
+   End of Phase 3 = Iron Badge; end of Phase 4 = Champion Badge (no 4th stage —
+   Rhombarion is the final form; the Champion aura marks graduation). */
+const EVOLVE_AT_PHASE = {1:2, 2:3};
+
+/* END CONFIG ===================================================== */
+
+/* Give every exercise its own id (the key it lives under). */
+Object.entries(EXERCISES).forEach(([k,v])=>{ v.id=k; });
+
+/* ================================================================
+   STORAGE — localStorage with schema versioning + safe fallback
+   ================================================================ */
+const STORE_KEY = "scapulaQuest.save";
+const SCHEMA_VERSION = 1;
+
+function freshState(){
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    patient: { name:"", startDate:null, currentPhase:1, currentDay:1, graduated:false, maintenance:false },
+    creature: { species:CREATURES[0].species, nickname:"", level:XP.startLevel, xp:0, evolutionStage:1 },
+    badges: [],                    // [{phase, icon, name, date}]
+    sessions: [],                  // see spec §5
+    personalBests: {},             // exId -> {maxLoad, maxReps, date}
+    flags: [],                     // [{date, type, detail, resolved}]
+    pendingCheckins: [],           // [{exerciseId, date, done}]  (24 h compound-lift holds)
+    battles: {},                   // phaseNum -> {date, via:"code"|"manual"}
+    ui: { onboarded:false, firstRecoveryExplained:false, lastTab:"today" },
+  };
+}
+
+let S = loadState();
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(!raw) return freshState();
+    const parsed = JSON.parse(raw);
+    if(!parsed || typeof parsed!=="object" || !parsed.schemaVersion) return freshState();
+    // future migrations branch on parsed.schemaVersion here
+    return Object.assign(freshState(), parsed);
+  }catch(e){ return freshState(); }
+}
+function save(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
+  catch(e){ toast("Couldn't save — storage may be full"); }
+}
+
+/* ---------- date helpers ---------- */
+const dayKey = d => { const x=d?new Date(d):new Date(); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); };
+const todayKey = () => dayKey();
+const fmtDate = k => { const [y,m,d]=k.split("-").map(Number); return new Date(y,m-1,d).toLocaleDateString(undefined,{day:"numeric",month:"short"}); };
+const daysBetween = (a,b) => Math.round((new Date(b)-new Date(a))/86400000);
+
+function sessionOn(key){ return S.sessions.find(s=>s.date===key); }
+function lastSession(){ return S.sessions.length? S.sessions[S.sessions.length-1] : null; }
+
+/* ================================================================
+   SAFETY ENGINE (§4) — built before, and independent of, the game layer
+   ================================================================ */
+/* Returns {sessionType, forced, reasons[]} from a check-in. */
+function evaluateCheckin({pain, tingling, soreness}){
+  const reasons=[];
+  if(pain>=SAFETY.painRecovery) reasons.push("Pain is "+pain+"/10");
+  if(tingling) reasons.push("Tingling since last session");
+  if(soreness) reasons.push("Soreness lasting over 24 h");
+  if(reasons.length) return {sessionType:"recovery", forced:true, reasons};
+  if(pain>=SAFETY.painLightMin && pain<=SAFETY.painLightMax)
+    return {sessionType:"light", forced:false, reasons:["Pain is "+pain+"/10 — light training day recommended"]};
+  return {sessionType:"full", forced:false, reasons:[]};
+}
+
+/* Tingling on 2 consecutive check-ins → persistent physio banner (flag). */
+function updateTinglingFlag(){
+  const n = SAFETY.tinglingConsecutiveForBanner;
+  const recent = S.sessions.slice(-n);
+  if(recent.length===n && recent.every(s=>s.tinglingPre)){
+    const already = S.flags.some(f=>f.type==="tingling-consecutive" && !f.resolved);
+    if(!already){
+      S.flags.push({date:todayKey(), type:"tingling-consecutive",
+        detail:"Tingling reported on "+n+" consecutive check-ins", resolved:false});
+    }
+  }
+}
+function activeTinglingFlag(){ return S.flags.find(f=>f.type==="tingling-consecutive" && !f.resolved); }
+
+/* Exercises for a session type. Recovery = none. */
+function exercisesForSession(phase, type){
+  const list = (S.patient.maintenance ? MAINTENANCE.exercises : phase.exercises);
+  if(type==="recovery") return [];
+  if(type==="light") return list.filter(id=>!EXERCISES[id].dropOnLight);
+  return list.slice();
+}
+
+/* Physio summary for the "message your physio" button. */
+function physioSummary(){
+  const last = S.sessions.slice(-5);
+  const lines = ["Scapula Quest — automatic summary ("+todayKey()+")",
+    "Phase "+S.patient.currentPhase+", day "+S.patient.currentDay, ""];
+  last.forEach(s=>{
+    lines.push(s.date+": pain "+s.painPre+"/10"
+      +(s.tinglingPre?", tingling":"")+(s.sorenessPre?", >24h soreness":"")
+      +" — "+s.sessionType+" session");
+  });
+  const open = S.flags.filter(f=>!f.resolved);
+  if(open.length){ lines.push(""); lines.push("Open flags:"); open.forEach(f=>lines.push("• "+f.date+" — "+f.detail)); }
+  return lines.join("\n");
+}
+
+/* ================================================================
+   GAME LOGIC — XP, levels, streak, PBs, progression suggestions
+   ================================================================ */
+function levelForXp(xp){
+  let L=XP.startLevel;
+  while(L<XP.maxLevel && xp>=XP.toReach(L+1)) L++;
+  return L;
+}
+function xpProgress(){
+  const L=S.creature.level, cur=XP.toReach(L), next=XP.toReach(L+1);
+  return {have:S.creature.xp-cur, need:next-cur, pct:Math.min(100,Math.round((S.creature.xp-cur)/(next-cur)*100))};
+}
+function grantXp(amount){
+  const before=S.creature.level;
+  S.creature.xp+=amount;
+  S.creature.level=levelForXp(S.creature.xp);
+  return S.creature.level-before; // levels gained
+}
+
+/* Streak counts PLAN-FOLLOWING days: any logged session — full, light or
+   recovery — extends it. Scheduled rest days don't break it (each phase has
+   a restAllowance = max consecutive quiet days that keep the streak alive).
+   There is deliberately no loss-framing anywhere in the UI. */
+function currentStreak(){
+  if(!S.sessions.length) return 0;
+  const days=new Set(S.sessions.map(s=>s.date));
+  const allow=(S.patient.maintenance?MAINTENANCE:PHASES[S.patient.currentPhase-1]).restAllowance;
+  let streak=0, gap=0;
+  const d=new Date();
+  if(!days.has(dayKey(d))) d.setDate(d.getDate()-1); // today not done yet ≠ gap
+  for(let i=0;i<400;i++){
+    const k=dayKey(d);
+    if(days.has(k)){ streak++; gap=0; }
+    else { gap++; if(gap>allow){ break; } }
+    d.setDate(d.getDate()-1);
+  }
+  return streak;
+}
+function weeklyXp(){
+  const cutoff=new Date(); cutoff.setDate(cutoff.getDate()-7);
+  return S.sessions.filter(s=>new Date(s.date)>=cutoff).reduce((a,s)=>a+(s.xpEarned||0),0);
+}
+function adherencePct(){
+  if(!S.patient.startDate || !S.sessions.length) return null;
+  const daysIn=Math.max(1,daysBetween(S.patient.startDate,todayKey())+1);
+  const perWeek=(S.patient.maintenance?MAINTENANCE:PHASES[S.patient.currentPhase-1]).daysPerWeek;
+  const expected=Math.max(1,Math.round(daysIn*perWeek/7));
+  return Math.min(100,Math.round(S.sessions.length/expected*100));
+}
+
+function updatePB(exId, load, reps){
+  const pb=S.personalBests[exId]||{maxLoad:0,maxReps:0};
+  let isNew=false;
+  if(load && load>(pb.maxLoad||0)){ pb.maxLoad=load; pb.date=todayKey(); isNew=true; }
+  if(reps && reps>(pb.maxReps||0)){ pb.maxReps=reps; pb.date=todayKey(); isNew=true; }
+  S.personalBests[exId]=pb;
+  return isNew;
+}
+
+/* §3 load progression rule: all sets at target reps, symptoms ≤3/10, two
+   consecutive sessions → suggest +5–10 %. Shown, never forced. */
+function progressionSuggestion(exId){
+  const ex=EXERCISES[exId];
+  if(!ex||!ex.tracksLoad) return null;
+  const hits=[];
+  for(let i=S.sessions.length-1;i>=0 && hits.length<SAFETY.progression.consecutiveSessions;i--){
+    const e=S.sessions[i].exercises.find(x=>x.id===exId);
+    if(!e) continue;
+    if(e.skipped) return null;
+    const ok = e.setsCompleted>=ex.dose.sets
+      && (!ex.dose.reps || e.repsCompleted>=ex.dose.reps)
+      && (e.painDuring==null || e.painDuring<=SAFETY.progression.painMax);
+    if(!ok) return null;
+    hits.push(e);
+  }
+  if(hits.length<SAFETY.progression.consecutiveSessions) return null;
+  const load=hits[0].load;
+  if(!load) return null;
+  const lo=Math.round(load*(1+SAFETY.progression.pctLow/100)*2)/2;
+  const hi=Math.round(load*(1+SAFETY.progression.pctHigh/100)*2)/2;
+  return {load, lo, hi};
+}
+
+/* 24 h hold: first time a Phase-3 compound lift is completed, queue a
+   next-day check-in about that specific lift. */
+function queueCompoundCheckins(session){
+  session.exercises.forEach(e=>{
+    const ex=EXERCISES[e.id];
+    if(!ex||!ex.compound||e.skipped) return;
+    const seenBefore=S.sessions.some(s=>s!==session && s.exercises.some(x=>x.id===e.id && !x.skipped));
+    const queued=S.pendingCheckins.some(c=>c.exerciseId===e.id && !c.done);
+    if(!seenBefore && !queued) S.pendingCheckins.push({exerciseId:e.id, date:session.date, done:false});
+  });
+}
+function dueCompoundCheckins(){
+  const t=todayKey();
+  return S.pendingCheckins.filter(c=>!c.done && c.date<t);
+}
+
+/* Gym battle availability: shown once phase criteria could plausibly be met;
+   verification is physio code or an explicit manual confirm. */
+function battleWon(phaseNum){ return !!S.battles[phaseNum]; }
+function completeBattle(phaseNum, via){
+  S.battles[phaseNum]={date:todayKey(), via};
+  const ph=PHASES[phaseNum-1];
+  if(!S.badges.some(b=>b.phase===phaseNum))
+    S.badges.push({phase:phaseNum, icon:ph.badge.icon, name:ph.badge.name, date:todayKey()});
+  let evolved=null;
+  const newStage=EVOLVE_AT_PHASE[phaseNum];
+  if(newStage && S.creature.evolutionStage<newStage){
+    S.creature.evolutionStage=newStage;
+    S.creature.species=CREATURES[newStage-1].species;
+    evolved=CREATURES[newStage-1];
+  }
+  if(phaseNum<PHASES.length){
+    S.patient.currentPhase=phaseNum+1; S.patient.currentDay=1;
+  }else{
+    S.patient.graduated=true; S.patient.maintenance=true;
+  }
+  save();
+  return evolved;
+}
+/* Graduation failure path: shrug test reproduces symptoms → back to Phase 3. */
+function failGraduation(){
+  S.patient.currentPhase=3; S.patient.maintenance=false; S.patient.graduated=false;
+  S.flags.push({date:todayKey(), type:"graduation-deferred",
+    detail:"Shrug test reproduced symptoms — routed back to Route 3", resolved:false});
+  save();
+}
+
+/* ================================================================
+   EXPORT / IMPORT
+   ================================================================ */
+function exportJson(){
+  const blob=new Blob([JSON.stringify(S,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url; a.download="scapula-quest-"+todayKey()+".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+  toast("Save file exported");
+}
+function importJson(file){
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const data=JSON.parse(r.result);
+      if(!data || data.schemaVersion!==SCHEMA_VERSION || !data.patient || !Array.isArray(data.sessions))
+        throw new Error("bad file");
+      S=Object.assign(freshState(),data);
+      save(); toast("Progress imported"); render();
+    }catch(e){ toast("That file doesn't look like a Scapula Quest save"); }
+  };
+  r.readAsText(file);
+}
+
+/* ================================================================
+   small utilities
+   ================================================================ */
+const $=sel=>document.querySelector(sel);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let toastTimer=null;
+function toast(msg){
+  const t=$("#toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),2600);
+}
+function copyText(txt){
+  if(navigator.clipboard && navigator.clipboard.writeText)
+    return navigator.clipboard.writeText(txt).then(()=>toast("Copied — paste it to your physio"),()=>fallbackCopy(txt));
+  fallbackCopy(txt);
+}
+function fallbackCopy(txt){
+  const ta=document.createElement("textarea"); ta.value=txt; document.body.appendChild(ta);
+  ta.select(); try{document.execCommand("copy");toast("Copied — paste it to your physio");}catch(e){toast("Couldn't copy automatically");}
+  ta.remove();
+}
+/* Wake lock: held only while an exercise card is open (one exercise at a time). */
+let wakeLock=null;
+async function holdWake(){ try{ if("wakeLock" in navigator) wakeLock=await navigator.wakeLock.request("screen"); }catch(e){} }
+function releaseWake(){ try{ if(wakeLock){ wakeLock.release(); wakeLock=null; } }catch(e){} }
+
+/* ================================================================
+   RENDERING
+   ================================================================ */
+const TABS=[
+  {id:"today", ico:"⚔️", label:"Today"},
+  {id:"dex", ico:"📖", label:"Dex"},
+  {id:"trainer", ico:"🎴", label:"Trainer"},
+  {id:"history", ico:"📈", label:"History"},
+];
+let tab = "today";
+let checkinDraft = {pain:0, tingling:null, soreness:null};
+let dexFilter = {phase:"all", type:"all"};
+
+function render(){
+  renderNav();
+  const app=$("#app");
+  if(!S.ui.onboarded){ app.innerHTML=viewOnboarding(); wireOnboarding(); return; }
+  let html = bannerHtml();
+  if(tab==="today") html+=viewToday();
+  else if(tab==="dex") html+=viewDex();
+  else if(tab==="trainer") html+=viewTrainer();
+  else if(tab==="history") html+=viewHistory();
+  html+=footerLinks();
+  app.innerHTML=html;
+  wireCommon();
+  if(tab==="today") wireToday();
+  if(tab==="dex") wireDex();
+  if(tab==="trainer") wireTrainer();
+  window.scrollTo(0,0);
+}
+function go(t){ tab=t; S.ui.lastTab=t; save(); render(); }
+
+function renderNav(){
+  const n=$("#navInner");
+  n.innerHTML=TABS.map(t=>`<button data-tab="${t.id}" class="${tab===t.id&&S.ui.onboarded?"on":""}" aria-label="${t.label}">
+    <span class="ico">${t.ico}</span><span>${t.label}</span></button>`).join("");
+  n.querySelectorAll("button").forEach(b=>b.onclick=()=>{ if(S.ui.onboarded) go(b.dataset.tab); });
+}
+
+function bannerHtml(){
+  const f=activeTinglingFlag();
+  if(!f) return "";
+  return `<div class="banner-crit" role="alert">
+    <div class="t">⚕️ Contact your physiotherapist before continuing</div>
+    <div class="small">Tingling has come back on ${SAFETY.tinglingConsecutiveForBanner} check-ins in a row. That's worth a conversation before more training.</div>
+    <button class="btn slim warn-line" style="margin-top:10px" data-act="physio-msg">Copy summary for your physio</button>
+  </div>`;
+}
+function footerLinks(){
+  return `<div class="footer-links">
+    <a href="#" data-act="redflags">⚠ Red-flag symptoms</a> · <a href="#" data-act="physio">Physio access</a>
+  </div>`;
+}
+function wireCommon(){
+  document.querySelectorAll('[data-act="redflags"]').forEach(a=>a.onclick=e=>{e.preventDefault();openRedFlags(false);});
+  document.querySelectorAll('[data-act="physio"]').forEach(a=>a.onclick=e=>{e.preventDefault();openPhysio();});
+  document.querySelectorAll('[data-act="physio-msg"]').forEach(b=>b.onclick=()=>copyText(physioSummary()));
+}
+
+/* ---------- red flag content (plain styling, no game framing, no XP) ---------- */
+function redFlagBody(){
+  return `<div class="redflag">
+    <h2>Stop and get checked — straight away</h2>
+    <p class="muted small">This is health information, not part of the game. No points attached.</p>
+    <p style="margin-top:8px">Stop training and contact your physiotherapist or a doctor straight away if you notice:</p>
+    <ul>${SAFETY.redFlags.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>
+    <p class="muted small">These are uncommon, but they matter more than any session.</p>
+  </div>`;
+}
+function openRedFlags(onboarding){
+  openModal(`<div class="modal-top"><button class="back" data-close>←</button><h2>Red-flag symptoms</h2></div>
+    ${redFlagBody()}
+    ${onboarding?`<button class="btn primary" data-close>Understood</button>`:""}`);
+}
+
+/* ---------- generic modal ---------- */
+function openModal(innerHtml, opts={}){
+  closeModal();
+  const m=document.createElement("div");
+  m.className="modal"; m.id="modal";
+  m.innerHTML=`<div class="inner">${innerHtml}</div>`;
+  document.body.appendChild(m);
+  m.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>{ closeModal(); if(opts.onClose) opts.onClose(); });
+  return m;
+}
+function closeModal(){ const m=$("#modal"); if(m) m.remove(); releaseWake(); }
+
+/* ================================================================
+   ONBOARDING
+   ================================================================ */
+function viewOnboarding(){
+  const c=CREATURES[0];
+  return `<div class="screen">
+    <div class="center" style="padding:18px 0 6px">
+      <h1 style="font-size:1.6rem">Scapula Quest</h1>
+      <p class="muted small">Your rehab plan, one route at a time.</p>
+    </div>
+    <div class="creature-stage"><div class="breathe">${c.svg}</div></div>
+    <div class="card">
+      <h2>A wild ${c.species} appeared!</h2>
+      <p class="muted small">${esc(c.flavor)} It grows every time you train — and every time you rest when resting is the right call.</p>
+      <div class="stack" style="margin-top:12px">
+        <label class="small muted" for="obName">Your name</label>
+        <input class="text" id="obName" autocomplete="off" placeholder="Trainer name">
+        <label class="small muted" for="obNick">Nickname your ${c.species} (optional)</label>
+        <input class="text" id="obNick" autocomplete="off" placeholder="${c.species}">
+      </div>
+    </div>
+    ${redFlagBody()}
+    <button class="btn primary" id="obStart">Start the quest</button>
+  </div>`;
+}
+function wireOnboarding(){
+  $("#obStart").onclick=()=>{
+    S.patient.name=$("#obName").value.trim()||"Trainer";
+    S.creature.nickname=$("#obNick").value.trim()||"";
+    S.patient.startDate=todayKey();
+    S.ui.onboarded=true;
+    save(); render();
+  };
+}
+
+/* ================================================================
+   TODAY
+   ================================================================ */
+function phaseNow(){ return PHASES[S.patient.currentPhase-1]; }
+function creatureName(){ return S.creature.nickname||S.creature.species; }
+
+function viewToday(){
+  const ph=phaseNow();
+  const sess=sessionOn(todayKey());
+  const due=dueCompoundCheckins();
+  let body="";
+
+  if(due.length && (!sess || !sess.finished)) body+=compoundCheckinCard(due[0]);
+
+  if(!sess) body+=checkinCard();
+  else if(sess.sessionType==="recovery") body+=recoveryCard(sess);
+  else if(!sess.finished) body+=sessionCard(sess);
+  else body+=doneCard(sess);
+
+  body+=battleCard();
+  return `<div class="screen">
+    <div class="topbar">
+      <div><h1>${S.patient.maintenance?esc(MAINTENANCE.name):esc(ph.name)+": "+esc(ph.title)}</h1>
+      <div class="sub">${S.patient.maintenance?"Maintenance · 2×/week":esc(ph.weeks)+" · ~"+ph.minutes+" min · "+ph.daysPerWeek+" days/week"}</div></div>
+      <div class="center" style="flex:none">
+        <div style="width:56px">${CREATURES[S.creature.evolutionStage-1].svg}</div>
+        <div class="faint" style="font-size:.65rem">Lv ${S.creature.level}</div>
+      </div>
+    </div>
+    ${body}
+  </div>`;
+}
+
+/* ----- pre-session check-in (blocks the session until answered) ----- */
+function checkinCard(){
+  const d=checkinDraft;
+  return `<div class="card" id="checkin">
+    <h2>Before you start</h2>
+    <p class="faint">Quick check-in — it decides today's session.</p>
+    <div class="pain-scale">
+      <div class="pain-val" id="painVal">${d.pain}</div>
+      <div class="pain-word" id="painWord">${painWord(d.pain)}</div>
+      <input type="range" id="painRange" min="0" max="10" step="1" value="${d.pain}" aria-label="Pain right now, 0 to 10">
+    </div>
+    <hr class="sep">
+    <p class="small" style="font-weight:600">Any pins &amp; needles / tingling since last session?</p>
+    <div class="yn" data-q="tingling">
+      <button data-v="1" class="${d.tingling===true?"sel yes-bad":""}">Yes</button>
+      <button data-v="0" class="${d.tingling===false?"sel":""}">No</button>
+    </div>
+    <p class="small" style="font-weight:600;margin-top:14px">Did the last session leave you sore for more than 24 hours?</p>
+    <div class="yn" data-q="soreness">
+      <button data-v="1" class="${d.soreness===true?"sel yes-bad":""}">Yes</button>
+      <button data-v="0" class="${d.soreness===false?"sel":""}">No</button>
+    </div>
+    <button class="btn primary" id="checkinGo" style="margin-top:16px" ${d.tingling==null||d.soreness==null?"disabled":""}>Continue</button>
+  </div>`;
+}
+function painWord(p){
+  return ["No pain","Barely there","Mild","Noticeable","Moderate","Moderate+","Strong","Strong+","Severe","Very severe","Worst imaginable"][p]||"";
+}
+
+function wireToday(){
+  const range=$("#painRange");
+  if(range){
+    range.oninput=()=>{ checkinDraft.pain=+range.value; $("#painVal").textContent=range.value; $("#painWord").textContent=painWord(+range.value); };
+    document.querySelectorAll(".yn").forEach(g=>{
+      g.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+        checkinDraft[g.dataset.q]=b.dataset.v==="1";
+        render();
+      });
+    });
+    const goBtn=$("#checkinGo");
+    if(goBtn) goBtn.onclick=submitCheckin;
+  }
+  document.querySelectorAll("[data-ex]").forEach(b=>b.onclick=()=>openExercise(b.dataset.ex));
+  const fin=$("#finishSession"); if(fin) fin.onclick=finishSession;
+  const bb=$("#battleBtn"); if(bb) bb.onclick=openBattle;
+  const rec=$("#recoverInstead"); if(rec) rec.onclick=()=>startSession("recovery",true);
+  const lightGo=$("#lightGo"); if(lightGo) lightGo.onclick=()=>startSession("light",false);
+  const fullAnyway=$("#fullAnyway"); if(fullAnyway) fullAnyway.onclick=()=>startSession("full",false);
+  document.querySelectorAll("[data-cc]").forEach(b=>b.onclick=()=>answerCompoundCheckin(b.dataset.cc, b.dataset.ans));
+  const grad=$("#gradFail"); if(grad) grad.onclick=()=>{ failGraduation(); render(); toast("Back to Route 3 — that's the plan working, not failing"); };
+}
+
+let pendingEval=null;
+function submitCheckin(){
+  const d=checkinDraft;
+  const ev=evaluateCheckin({pain:d.pain, tingling:d.tingling, soreness:d.soreness});
+  pendingEval=ev;
+  if(ev.forced){ startSession("recovery",true); return; }
+  if(ev.sessionType==="light"){ showLightChoice(ev); return; }
+  startSession("full",false);
+}
+function showLightChoice(ev){
+  openModal(`<div class="modal-top"><h2>Light training day</h2></div>
+    <div class="card">
+      <p><strong>${esc(ev.reasons[0]||"")}.</strong></p>
+      <p class="muted small" style="margin-top:6px">Today drops the heavier loaded work and keeps mobility, neural and low-load activation. Full XP — a smart light day is a full win.</p>
+      <div class="stack" style="margin-top:14px">
+        <button class="btn primary" id="mLight">Do the light session</button>
+        <button class="btn" id="mRecover">Make it a recovery day instead</button>
+      </div>
+    </div>`);
+  $("#mLight").onclick=()=>{ closeModal(); startSession("light",false); };
+  $("#mRecover").onclick=()=>{ closeModal(); startSession("recovery",true); };
+}
+
+function startSession(type, forced){
+  const d=checkinDraft;
+  const ph=phaseNow();
+  const sess={
+    date:todayKey(), phase:S.patient.currentPhase,
+    painPre:d.pain, tinglingPre:!!d.tingling, sorenessPre:!!d.soreness,
+    exercises:[], xpEarned:0, sessionType:type, finished:false, forced:!!forced,
+  };
+  if(type==="recovery"){
+    sess.finished=true;
+    sess.xpEarned=XP.recoveryDay;
+    grantXp(XP.recoveryDay);
+  }
+  S.sessions.push(sess);
+  updateTinglingFlag();
+  checkinDraft={pain:0,tingling:null,soreness:null};
+  save(); render();
+}
+
+/* ----- active session ----- */
+function sessionCard(sess){
+  const ph=phaseNow();
+  const ids=exercisesForSession(ph,sess.sessionType);
+  const doneIds=new Set(sess.exercises.map(e=>e.id));
+  const items=ids.map(id=>{
+    const ex=EXERCISES[id];
+    const entry=sess.exercises.find(e=>e.id===id);
+    const st=entry? (entry.skipped?"skipped":"done"):"";
+    const t=TYPE_META[ex.type];
+    return `<button class="ex-item ${st} ${ex.isRival?"rival":""}" data-ex="${id}">
+      <span class="tick">✓</span>
+      <span style="flex:1">
+        <span class="nm">${esc(ex.move)}${ex.star?" ★":""}</span><br>
+        <span class="ds">${esc(ex.name)} · ${esc(ex.doseText)}</span>
+      </span>
+      <span class="type-chip ${t.cls}">${t.game}</span>
+      ${ex.isRival?'<span class="type-chip rival-chip">RIVAL</span>':""}
+    </button>`;
+  }).join("");
+  const remaining=ids.filter(id=>!doneIds.has(id)).length;
+  return `<div class="card" style="padding:14px">
+      <div class="spread"><h2 style="margin:0">${sess.sessionType==="light"?"Light training day":"Today's session"}</h2>
+      <span class="faint">${ids.length-remaining}/${ids.length}</span></div>
+      ${sess.sessionType==="light"?'<p class="faint">Heavier loaded moves are benched today. Full XP.</p>':""}
+    </div>
+    ${items}
+    <button class="btn ${remaining? "":"primary"}" id="finishSession">${remaining? "Finish session early":"Finish session ✦"}</button>`;
+}
+
+function doneCard(sess){
+  return `<div class="card center">
+    <div style="font-size:2.4rem">✅</div>
+    <h2>Session logged</h2>
+    <p class="muted small">+${sess.xpEarned} XP · ${creatureName()} is Lv ${S.creature.level}.</p>
+    <p class="faint">Come back ${S.patient.maintenance?"for the next circuit":"tomorrow"} — nothing else needed today.</p>
+  </div>`;
+}
+
+/* ----- recovery day ----- */
+function recoveryCard(sess){
+  const first=!S.ui.firstRecoveryExplained;
+  if(first){ S.ui.firstRecoveryExplained=true; save(); }
+  return `<div class="card">
+    <div class="recovery-hero">
+      <div class="big">🧪</div>
+      <h2>Recovery day at the Creature Centre</h2>
+      <p class="muted small" style="margin-top:6px">${creatureName()} is resting up. No loaded training today${sess.forced?" — your check-in made the call, and it's the right one":""}.</p>
+      <p class="small" style="margin-top:10px"><strong>+${XP.recoveryDay} XP.</strong> Your streak continues.</p>
+      ${first?`<div class="progress-note">First recovery day: taking a rest day when your body asks for one <em>is</em> following the plan. The streak counts plan-following, not pain tolerance.</div>`:""}
+    </div>
+    <div class="stack">
+      <button class="btn" data-act="physio-msg">📋 Copy a summary for your physio</button>
+      <p class="faint center">Gentle walking and normal daily activity are fine. Check in again tomorrow.</p>
+    </div>
+  </div>`;
+}
+
+/* ----- 24 h compound-lift check-in (Phase 3 rule) ----- */
+function compoundCheckinCard(c){
+  const ex=EXERCISES[c.exerciseId];
+  return `<div class="card" style="border-color:var(--accent)">
+    <h2>Quick check: ${esc(ex.name)}</h2>
+    <p class="muted small">You did this lift for the first time on ${fmtDate(c.date)}. New compound lifts get a 24-hour hold — how has it felt since?</p>
+    <div class="stack" style="margin-top:10px">
+      <button class="btn good" data-cc="${c.exerciseId}" data-ans="fine">Felt fine — clear to progress</button>
+      <button class="btn" data-cc="${c.exerciseId}" data-ans="sore">A bit sore — hold the load, don't progress yet</button>
+      <button class="btn warn-line" data-cc="${c.exerciseId}" data-ans="symptoms">Symptoms came back — flag it</button>
+    </div>
+  </div>`;
+}
+function answerCompoundCheckin(exId, ans){
+  const c=S.pendingCheckins.find(x=>x.exerciseId===exId && !x.done);
+  if(c){ c.done=true; c.answer=ans; c.answeredOn=todayKey(); }
+  if(ans==="symptoms"){
+    S.flags.push({date:todayKey(), type:"compound-symptoms",
+      detail:EXERCISES[exId].name+" — symptoms in the 24 h after first session", resolved:false});
+    toast("Flagged — keep that lift on hold and mention it to your physio");
+  }else if(ans==="sore"){
+    toast("Noted — hold the current load next session");
+  }else{
+    toast("Clear to progress ✦");
+  }
+  save(); render();
+}
+
+/* ================================================================
+   EXERCISE VIEW
+   ================================================================ */
+let exDraft=null; // {id, setsDone, reps, load, painDuring}
+
+function openExercise(id){
+  const sess=sessionOn(todayKey());
+  if(!sess||sess.finished||sess.sessionType==="recovery") return;
+  const prior=sess.exercises.find(e=>e.id===id);
+  if(prior){ // re-open: allow viewing, offer un-log
+    if(confirmRelog(id,prior)) return;
+  }
+  const ex=EXERCISES[id];
+  exDraft={id, setsDone:0, reps:ex.dose.reps||0, load:lastLoadFor(id), painDuring:null};
+  holdWake();
+  const m=openModal(exerciseHtml(ex), {onClose:()=>{exDraft=null;}});
+  wireExercise(m,ex);
+}
+function confirmRelog(id,prior){
+  const ex=EXERCISES[id];
+  openModal(`<div class="modal-top"><button class="back" data-close>←</button><h2>${esc(ex.move)}</h2></div>
+    <div class="card center">
+      <p>${prior.skipped?"You skipped this one today — no penalty.":"Already logged today."}</p>
+      <div class="stack" style="margin-top:12px">
+        <button class="btn primary" id="redoEx">${prior.skipped?"Try it now":"Redo / edit this entry"}</button>
+        <button class="btn" data-close>Leave it</button>
+      </div>
+    </div>`);
+  $("#redoEx").onclick=()=>{
+    const sess=sessionOn(todayKey());
+    sess.exercises=sess.exercises.filter(e=>e.id!==id);
+    save(); closeModal(); openExercise(id);
+  };
+  return true;
+}
+function lastLoadFor(id){
+  for(let i=S.sessions.length-1;i>=0;i--){
+    const e=S.sessions[i].exercises.find(x=>x.id===id && !x.skipped);
+    if(e && e.load) return e.load;
+  }
+  return null;
+}
+
+function videoHtml(ex){
+  const v=VIDEOS[ex.video];
+  if(!v || !v.id || v.id==="PASTE_ID_HERE")
+    return `<div class="video-box"><div class="video-soon"><span class="ico">🎬</span><span class="small">Video coming soon</span><span class="faint">The written cues below cover you</span></div></div>`;
+  // tap-to-load so the page stays light and offline-safe
+  return `<div class="video-box"><button class="video-load" data-video="${esc(v.id)}" data-start="${v.start|0}">
+    <span class="play">▶</span><span class="small">Load demo video</span></button></div>`;
+}
+function loadVideo(btn){
+  const id=btn.dataset.video, start=btn.dataset.start||0;
+  const box=btn.parentElement;
+  box.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?start=${start}&rel=0&modestbranding=1"
+    title="Exercise demo" allow="encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>`;
+}
+
+function exerciseHtml(ex){
+  const t=TYPE_META[ex.type];
+  const sug=progressionSuggestion(ex.id);
+  const pb=S.personalBests[ex.id];
+  const setCount=ex.dose.sets||1;
+  return `<div class="modal-top">
+      <button class="back" data-close aria-label="Back">←</button>
+      <div style="flex:1"><h2 style="font-size:1.1rem">${esc(ex.move)}${ex.star?" ★":""}</h2>
+      <div class="faint">${esc(ex.name)}</div></div>
+      <span class="type-chip ${t.cls}">${t.game}</span>
+    </div>
+    ${ex.isRival?`<div class="card" style="border-color:var(--rival);padding:10px 14px"><strong style="color:var(--rival)">⚡ Rival Battle</strong><span class="small muted"> — this is the movement that started the quest. Beating it is the quest.</span></div>`:""}
+    ${videoHtml(ex)}
+    <div class="card">
+      <div class="spread"><h3 style="margin:0">${esc(ex.doseText)}</h3><span class="faint">${esc(ex.target)}</span></div>
+      <ul class="cues">${ex.cues.map(c=>`<li>${esc(c)}</li>`).join("")}</ul>
+      <div class="mistake">⚠ Common mistake: ${esc(ex.mistakes)}</div>
+      ${ex.verify?'<span class="verify-chip">cue wording pending physio check</span>':""}
+      ${pb?`<p class="faint" style="margin-top:8px">Personal best: ${pb.maxLoad?pb.maxLoad+" kg":""}${pb.maxLoad&&pb.maxReps?" · ":""}${pb.maxReps?pb.maxReps+" reps":""}</p>`:""}
+    </div>
+    <div class="card">
+      <h3>Log your sets</h3>
+      <div class="set-track" id="setTrack">
+        ${Array.from({length:setCount},(_,i)=>`<button class="set-pill" data-set="${i}"><span>Set ${i+1}</span></button>`).join("")}
+      </div>
+      ${ex.dose.reps?`<div class="spread" style="margin-top:8px"><span class="small muted">Reps per set</span>
+        <div class="stepper"><button data-step="reps" data-d="-1">−</button><span class="val" id="repsVal">${exDraft.reps}</span><button data-step="reps" data-d="1">+</button></div></div>`:""}
+      ${ex.tracksLoad?`<div class="spread" style="margin-top:10px"><span class="small muted">Load (kg)</span>
+        <div class="stepper"><button data-step="load" data-d="-0.5">−</button><span class="val" id="loadVal">${exDraft.load??"—"}</span><button data-step="load" data-d="0.5">+</button></div></div>`:""}
+      ${sug?`<div class="progress-note">📈 Two clean sessions at ${sug.load} kg with symptoms ≤3/10 — if it felt solid, try ${sug.lo}–${sug.hi} kg today. Your call.</div>`:""}
+      <div class="spread" style="margin-top:12px">
+        <span class="small muted">Rest timer</span>
+        <div class="row">
+          <button class="btn slim auto" data-rest="60">60 s</button>
+          <button class="btn slim auto" data-rest="90">90 s</button>
+        </div>
+      </div>
+      <div class="timer-big" id="restTimer" hidden>0:00</div>
+      <button class="btn primary" id="exDone" style="margin-top:12px" disabled>Complete — mark all sets first</button>
+      <button class="hurt-btn" id="exHurt">⚡ This hurts / tingling — skip it</button>
+      <p class="faint center" style="margin-top:8px">Skipping on symptoms costs nothing — it's the move the plan wants.</p>
+    </div>`;
+}
+
+let restInterval=null;
+function wireExercise(m,ex){
+  const setCount=ex.dose.sets||1;
+  const update=()=>{
+    m.querySelectorAll(".set-pill").forEach((p,i)=>p.classList.toggle("done",i<exDraft.setsDone));
+    const btn=m.querySelector("#exDone");
+    btn.disabled=false;
+    btn.textContent = exDraft.setsDone>=setCount ? "Complete ✦" :
+      exDraft.setsDone>0 ? `Complete with ${exDraft.setsDone}/${setCount} sets` : "Complete — mark sets as you go";
+    if(exDraft.setsDone===0) btn.disabled=true;
+    const rv=m.querySelector("#repsVal"); if(rv) rv.textContent=exDraft.reps;
+    const lv=m.querySelector("#loadVal"); if(lv) lv.textContent=exDraft.load??"—";
+  };
+  m.querySelectorAll(".set-pill").forEach(p=>p.onclick=()=>{
+    const i=+p.dataset.set;
+    exDraft.setsDone = (i<exDraft.setsDone && i===exDraft.setsDone-1) ? i : i+1;
+    update();
+  });
+  m.querySelectorAll("[data-step]").forEach(b=>b.onclick=()=>{
+    const d=parseFloat(b.dataset.d);
+    if(b.dataset.step==="reps") exDraft.reps=Math.max(0,exDraft.reps+d);
+    else exDraft.load=Math.max(0,Math.round(((exDraft.load||0)+d)*2)/2);
+    update();
+  });
+  m.querySelectorAll("[data-rest]").forEach(b=>b.onclick=()=>startRest(+b.dataset.rest));
+  const vb=m.querySelector("[data-video]"); if(vb) vb.onclick=()=>loadVideo(vb);
+  m.querySelector("#exDone").onclick=()=>{ ex.isRival ? rivalSymptomAsk(ex) : logExercise(ex,false); };
+  m.querySelector("#exHurt").onclick=()=>hurtSkip(ex);
+  update();
+}
+function startRest(sec){
+  const t=$("#restTimer"); if(!t) return;
+  t.hidden=false;
+  clearInterval(restInterval);
+  let left=sec;
+  const draw=()=>{ t.textContent=Math.floor(left/60)+":"+String(left%60).padStart(2,"0"); };
+  draw();
+  restInterval=setInterval(()=>{
+    left--;
+    if(left<=0){ clearInterval(restInterval); t.textContent="GO ✦"; if(navigator.vibrate) navigator.vibrate(200); }
+    else draw();
+  },1000);
+}
+
+/* Rival exercise: symptom response logged separately (quick 0–10). */
+function rivalSymptomAsk(ex){
+  const keep={...exDraft};
+  const m=openModal(`<div class="modal-top"><h2>How did ${esc(ex.move)} feel?</h2></div>
+    <div class="card">
+      <p class="muted small">This is the key movement — its symptom response gets tracked on its own.</p>
+      <div class="pain-scale">
+        <div class="pain-val" id="rvVal">0</div>
+        <div class="pain-word" id="rvWord">${painWord(0)}</div>
+        <input type="range" id="rvRange" min="0" max="10" step="1" value="0" aria-label="Pain during the lift, 0 to 10">
+      </div>
+      <button class="btn primary" id="rvGo">Log it</button>
+    </div>`);
+  const r=m.querySelector("#rvRange");
+  r.oninput=()=>{ m.querySelector("#rvVal").textContent=r.value; m.querySelector("#rvWord").textContent=painWord(+r.value); };
+  m.querySelector("#rvGo").onclick=()=>{ exDraft=keep; exDraft.painDuring=+r.value; logExercise(ex,false); };
+}
+
+function hurtSkip(ex){
+  // No confirmation dialog, no guilt copy — log, skip, offer the regression.
+  const sess=sessionOn(todayKey());
+  sess.exercises.push({id:ex.id, setsCompleted:exDraft?exDraft.setsDone:0, repsCompleted:0,
+    load:null, skipped:true, skipReason:"symptoms", painDuring:null});
+  save(); closeModal(); render();
+  toast("Logged & skipped — zero penalty. Less range or no load is a fine retry, or just leave it.");
+}
+
+function logExercise(ex,skipped){
+  const sess=sessionOn(todayKey());
+  const entry={id:ex.id, setsCompleted:exDraft.setsDone,
+    repsCompleted:exDraft.reps||null, load:ex.tracksLoad?(exDraft.load||null):null,
+    skipped:false, skipReason:null, painDuring:exDraft.painDuring};
+  sess.exercises.push(entry);
+  const isPB = updatePB(ex.id, entry.load, entry.repsCompleted);
+  save(); closeModal(); render();
+  toast(isPB ? "New personal best! ✦" : esc(ex.move)+" logged ✓");
+  if(entry.painDuring!=null && entry.painDuring>=4)
+    setTimeout(()=>toast("That was above 3/10 — worth easing the load next time"),2700);
+}
+
+/* ----- finishing a session ----- */
+function finishSession(){
+  const sess=sessionOn(todayKey());
+  if(!sess||sess.finished) return;
+  const ph=phaseNow();
+  const ids=exercisesForSession(ph,sess.sessionType);
+  const completed=sess.exercises.filter(e=>!e.skipped).length;
+  const symptomSkips=sess.exercises.filter(e=>e.skipped&&e.skipReason==="symptoms").length;
+  // Symptom skips earn full exercise XP — stopping on symptoms is correct behaviour.
+  let xp=(completed+symptomSkips)*XP.perExercise;
+  const allAccounted=sess.exercises.length>=ids.length;
+  if(allAccounted) xp+=XP.fullSessionBonus;
+  const rivalDone=sess.exercises.some(e=>EXERCISES[e.id]&&EXERCISES[e.id].isRival&&!e.skipped);
+  if(rivalDone) xp+=XP.rivalBonus;
+  sess.xpEarned=xp; sess.finished=true;
+  const gained=grantXp(xp);
+  queueCompoundCheckins(sess);
+  S.patient.currentDay++;
+  save(); render();
+  showSummary(sess,xp,gained,allAccounted,rivalDone);
+}
+
+function showSummary(sess,xp,levels,fullBonus,rival){
+  const p=xpProgress();
+  const m=openModal(`<div class="modal-top"><h2>Session complete</h2></div>
+    <div class="creature-stage"><div class="breathe">${CREATURES[S.creature.evolutionStage-1].svg}</div></div>
+    <div class="card">
+      <div class="lvl-line"><span class="lv">${esc(creatureName())} · Lv ${S.creature.level}</span>${levels>0?`<span class="type-chip" style="background:var(--xp);color:#0d0d12">LEVEL UP${levels>1?" ×"+levels:""}!</span>`:""}</div>
+      <div class="xp-bar"><div class="fill" style="width:${p.pct}%"></div></div>
+      <p class="faint center">${p.have} / ${p.need} XP to Lv ${S.creature.level+1}</p>
+      <hr class="sep">
+      <div class="stack small">
+        <div class="spread"><span>Exercises</span><strong>+${xp - (fullBonus?XP.fullSessionBonus:0) - (rival?XP.rivalBonus:0)} XP</strong></div>
+        ${fullBonus?`<div class="spread"><span>Full session bonus</span><strong>+${XP.fullSessionBonus} XP</strong></div>`:""}
+        ${rival?`<div class="spread"><span>⚡ Rival Battle bonus</span><strong>+${XP.rivalBonus} XP</strong></div>`:""}
+        <div class="spread" style="font-size:1rem"><span><strong>Total</strong></span><strong>+${xp} XP</strong></div>
+      </div>
+    </div>
+    <button class="btn primary" data-close>Nice ✦</button>`);
+}
+
+/* ================================================================
+   GYM LEADER BATTLES
+   ================================================================ */
+function battleCard(){
+  if(S.patient.maintenance) return "";
+  const ph=phaseNow();
+  if(battleWon(ph.num)) return "";
+  return `<div class="card" style="border-color:var(--xp)">
+    <div class="spread"><h2 style="margin:0">🏟️ ${esc(ph.battle.title)}</h2><span class="type-chip" style="background:var(--xp);color:#0d0d12">BADGE</span></div>
+    <p class="faint">The gate to ${ph.num<PHASES.length?esc(PHASES[ph.num].title):"graduation"}. Take it on when the criteria are true — your physio verifies the win.</p>
+    <button class="btn" id="battleBtn" style="margin-top:10px">View the challenge</button>
+  </div>`;
+}
+
+let battleTicks=[];
+function openBattle(){
+  const ph=phaseNow();
+  battleTicks=ph.battle.criteria.map(()=>false);
+  const m=openModal(battleHtml(ph));
+  wireBattle(m,ph);
+}
+function battleHtml(ph){
+  const allTicked=battleTicks.every(Boolean);
+  return `<div class="modal-top"><button class="back" data-close>←</button><h2>${esc(ph.battle.title)}</h2></div>
+    <div class="card">
+      <p class="muted small">Every line has to be true — no rounding up. If one isn't there yet, that's just more training, not a loss.</p>
+      <div style="margin-top:8px">
+        ${ph.battle.criteria.map((c,i)=>`<button class="battle-crit ${battleTicks[i]?"ok":""}" data-crit="${i}" style="width:100%;text-align:left">
+          <span class="cb">✓</span><span class="small">${esc(c)}</span></button>`).join("")}
+      </div>
+    </div>
+    ${ph.battle.isGraduation?`<div class="card">
+      <p class="small muted">If the shrug test brings the symptoms back, you're not finished — and that's not a failure, it's information. The road goes back through Route 3 for a bit.</p>
+      <button class="btn warn-line" id="gradFail" style="margin-top:8px">Symptoms came back — route me back</button>
+    </div>`:""}
+    <div class="card">
+      <h3>Physio verification</h3>
+      <p class="faint">Enter the code from your physio, or confirm manually if they've told you in person.</p>
+      <input class="text" id="battleCode" inputmode="text" autocomplete="off" placeholder="Physio code" style="margin:10px 0">
+      <div class="stack">
+        <button class="btn primary" id="battleWithCode" ${allTicked?"":"disabled"}>Claim the badge (code)</button>
+        <button class="btn" id="battleManual" ${allTicked?"":"disabled"}>Physio confirmed in person</button>
+      </div>
+    </div>`;
+}
+function wireBattle(m,ph){
+  m.querySelectorAll("[data-crit]").forEach(b=>b.onclick=()=>{
+    battleTicks[+b.dataset.crit]=!battleTicks[+b.dataset.crit];
+    const inner=m.querySelector(".inner"); inner.innerHTML=battleHtml(ph); wireBattle(m,ph);
+  });
+  const grad=m.querySelector("#gradFail");
+  if(grad) grad.onclick=()=>{ closeModal(); failGraduation(); render(); toast("Back to Route 3 — the plan working, not failing"); };
+  const withCode=m.querySelector("#battleWithCode");
+  if(withCode) withCode.onclick=()=>{
+    const v=(m.querySelector("#battleCode").value||"").trim();
+    if(v!==PHYSIO_CODE){ toast("That code doesn't match — check with your physio"); return; }
+    winBattle(ph,"code");
+  };
+  const manual=m.querySelector("#battleManual");
+  if(manual) manual.onclick=()=>winBattle(ph,"manual");
+}
+function winBattle(ph,via){
+  closeModal();
+  const evolved=completeBattle(ph.num,via);
+  if(evolved) showEvolution(evolved, ()=>{ badgeToastAndRender(ph); });
+  else { badgeToastAndRender(ph); if(ph.battle.isGraduation) showGraduation(); }
+}
+function badgeToastAndRender(ph){ render(); toast(ph.badge.icon+" "+ph.badge.name+" earned!"); }
+function showGraduation(){
+  openModal(`<div class="modal-top"><h2>👑 Champion</h2></div>
+    <div class="creature-stage"><div class="breathe">${CREATURES[2].svg}</div></div>
+    <div class="card center">
+      <h2>Quest complete</h2>
+      <p class="muted small" style="margin-top:6px">Shrugs are back, loads are back, and ${esc(creatureName())} is at final form. The post-game begins: two accessory sessions a week keeps the title. Champions keep training.</p>
+      <button class="btn primary" data-close style="margin-top:12px">Enter the post-game</button>
+    </div>`);
+}
+
+/* ----- evolution moment ----- */
+function showEvolution(newC, onDone){
+  const oldC=CREATURES[newC.stage-2]||CREATURES[0];
+  const ov=document.createElement("div");
+  ov.className="evo-overlay";
+  ov.innerHTML=`<h2 style="font-size:1.2rem">What? ${esc(creatureName())} is evolving!</h2>
+    <div class="evo-sprite charging" id="evoSprite">${oldC.svg}</div>
+    <p class="muted small" id="evoText">Something is happening…</p>`;
+  const flash=document.createElement("div"); flash.className="evo-flash";
+  document.body.append(ov,flash);
+  setTimeout(()=>{
+    flash.classList.add("go");
+    setTimeout(()=>{
+      const sp=ov.querySelector("#evoSprite");
+      sp.classList.remove("charging"); sp.classList.add("reveal");
+      sp.innerHTML=newC.svg;
+      ov.querySelector("h2").textContent="";
+      ov.querySelector("#evoText").innerHTML=`<strong style="font-size:1.15rem;color:var(--ink)">${esc(creatureName())} evolved into ${esc(newC.species)}!</strong><br><span class="faint">${esc(newC.flavor)}</span>`;
+      for(let i=0;i<14;i++){
+        const s=document.createElement("span"); s.className="sparkle"; s.textContent="✦";
+        s.style.left="50%"; s.style.top="42%"; s.style.color=i%2?"#f2c14e":"#9ecbff";
+        s.style.setProperty("--dx",(Math.cos(i/14*6.283)*(90+Math.random()*70))+"px");
+        s.style.setProperty("--dy",(Math.sin(i/14*6.283)*(90+Math.random()*70))+"px");
+        ov.appendChild(s);
+      }
+      const btn=document.createElement("button");
+      btn.className="btn primary auto"; btn.textContent="Continue ✦"; btn.style.marginTop="8px";
+      btn.onclick=()=>{ ov.remove(); flash.remove(); if(onDone) onDone(); };
+      ov.appendChild(btn);
+    },320);
+  },2400);
+}
+
+/* ================================================================
+   DEX (exercise library)
+   ================================================================ */
+function viewDex(){
+  const phases=[{v:"all",l:"All routes"},...PHASES.map(p=>({v:String(p.num),l:p.name}))];
+  const types=[{v:"all",l:"All types"},...Object.entries(TYPE_META).map(([k,t])=>({v:k,l:t.game}))];
+  let ids=[...new Set(PHASES.flatMap(p=>p.exercises))];
+  if(dexFilter.phase!=="all") ids=PHASES[+dexFilter.phase-1].exercises.slice();
+  if(dexFilter.type!=="all") ids=ids.filter(id=>EXERCISES[id].type===dexFilter.type);
+  return `<div class="screen">
+    <div class="topbar"><div><h1>Move Dex</h1><div class="sub">Every move in the quest — browse any time</div></div></div>
+    <div class="filter-row">${phases.map(p=>`<button data-f="phase" data-v="${p.v}" class="${dexFilter.phase===p.v?"on":""}">${p.l}</button>`).join("")}</div>
+    <div class="filter-row">${types.map(t=>`<button data-f="type" data-v="${t.v}" class="${dexFilter.type===t.v?"on":""}">${t.l}</button>`).join("")}</div>
+    ${ids.map(id=>{const ex=EXERCISES[id];const t=TYPE_META[ex.type];
+      return `<button class="ex-item ${ex.isRival?"rival":""}" data-dex="${id}">
+        <span style="flex:1"><span class="nm">${esc(ex.move)}${ex.star?" ★":""}</span><br>
+        <span class="ds">${esc(ex.name)} · ${esc(ex.doseText)}</span></span>
+        <span class="type-chip ${t.cls}">${t.game}</span></button>`;}).join("")}
+  </div>`;
+}
+function wireDex(){
+  document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{ dexFilter[b.dataset.f]=b.dataset.v; render(); });
+  document.querySelectorAll("[data-dex]").forEach(b=>b.onclick=()=>openDexEntry(b.dataset.dex));
+}
+function openDexEntry(id){
+  const ex=EXERCISES[id];
+  const t=TYPE_META[ex.type];
+  const pb=S.personalBests[id];
+  const m=openModal(`<div class="modal-top">
+      <button class="back" data-close>←</button>
+      <div style="flex:1"><h2 style="font-size:1.1rem">${esc(ex.move)}${ex.star?" ★":""}</h2><div class="faint">${esc(ex.name)}</div></div>
+      <span class="type-chip ${t.cls}">${t.game}</span></div>
+    ${videoHtml(ex)}
+    <div class="card">
+      <div class="spread"><h3 style="margin:0">${esc(ex.doseText)}</h3><span class="faint">${esc(ex.target)}</span></div>
+      <ul class="cues">${ex.cues.map(c=>`<li>${esc(c)}</li>`).join("")}</ul>
+      <div class="mistake">⚠ Common mistake: ${esc(ex.mistakes)}</div>
+      ${ex.verify?'<span class="verify-chip">cue wording pending physio check</span>':""}
+      ${pb?`<p class="faint" style="margin-top:8px">Personal best: ${pb.maxLoad?pb.maxLoad+" kg":""}${pb.maxLoad&&pb.maxReps?" · ":""}${pb.maxReps?pb.maxReps+" reps":""}</p>`:""}
+    </div>`);
+  const vb=m.querySelector("[data-video]"); if(vb) vb.onclick=()=>loadVideo(vb);
+}
+
+/* ================================================================
+   TRAINER CARD
+   ================================================================ */
+function viewTrainer(){
+  const c=CREATURES[S.creature.evolutionStage-1];
+  const p=xpProgress();
+  const streak=currentStreak();
+  const pbs=Object.entries(S.personalBests).filter(([,v])=>v.maxLoad||v.maxReps);
+  return `<div class="screen">
+    <div class="topbar"><div><h1>Trainer Card</h1><div class="sub">${esc(S.patient.name)} · started ${S.patient.startDate?fmtDate(S.patient.startDate):"—"}</div></div></div>
+    <div class="card center">
+      <div class="creature-stage"><div class="breathe">${c.svg}</div></div>
+      <div class="lvl-line"><span class="lv">${esc(creatureName())}</span><span class="faint">${c.species} · Stage ${c.stage}</span></div>
+      <div class="lvl-line"><span class="lv" style="color:var(--xp)">Lv ${S.creature.level}</span></div>
+      <div class="xp-bar"><div class="fill" style="width:${p.pct}%"></div></div>
+      <p class="faint">${p.have} / ${p.need} XP to Lv ${S.creature.level+1} · ${S.creature.xp} total XP</p>
+    </div>
+    <div class="card">
+      <h3>Badges</h3>
+      <div class="badges-row">${PHASES.map(ph=>{
+        const b=S.badges.find(x=>x.phase===ph.num);
+        return `<div class="badge-slot ${b?"earned":""}"><span>${ph.badge.icon}</span><span class="bn">${esc(ph.badge.name)}</span></div>`;}).join("")}</div>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-tile"><div class="v">${streak}</div><div class="k">DAY STREAK · rest days count</div></div>
+      <div class="stat-tile"><div class="v">${weeklyXp()}</div><div class="k">XP THIS WEEK</div></div>
+      <div class="stat-tile"><div class="v">${S.sessions.length}</div><div class="k">SESSIONS LOGGED</div></div>
+      <div class="stat-tile"><div class="v">${S.patient.maintenance?"👑":S.patient.currentPhase+"/4"}</div><div class="k">${S.patient.maintenance?"CHAMPION":"CURRENT ROUTE"}</div></div>
+    </div>
+    ${pbs.length?`<div class="card" style="margin-top:12px"><h3>Personal bests</h3>
+      ${pbs.map(([id,v])=>`<div class="spread small" style="padding:5px 0"><span class="muted">${esc(EXERCISES[id]?EXERCISES[id].move:id)}</span>
+      <strong>${v.maxLoad?v.maxLoad+" kg":""}${v.maxLoad&&v.maxReps?" · ":""}${v.maxReps?v.maxReps+" reps":""}</strong></div>`).join("")}</div>`:""}
+    <div class="card">
+      <h3>Save file</h3>
+      <p class="faint">Export before clearing the browser, or to send progress to your physio.</p>
+      <div class="btn-grid" style="margin-top:10px">
+        <button class="btn slim" id="btnExport">⬇ Export JSON</button>
+        <button class="btn slim" id="btnImport">⬆ Import</button>
+      </div>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+  </div>`;
+}
+function wireTrainer(){
+  $("#btnExport").onclick=exportJson;
+  $("#btnImport").onclick=()=>$("#importFile").click();
+  $("#importFile").onchange=e=>{ if(e.target.files[0]) importJson(e.target.files[0]); };
+}
+
+/* ================================================================
+   HISTORY — session log + pain trend chart (plain SVG)
+   ================================================================ */
+const SESSION_COLORS={full:"var(--s1)", light:"var(--s2)", recovery:"var(--s3)"};
+const SESSION_LABELS={full:"Full", light:"Light day", recovery:"Recovery"};
+
+function viewHistory(){
+  const ss=S.sessions;
+  return `<div class="screen">
+    <div class="topbar"><div><h1>History</h1><div class="sub">Pain trend &amp; session log</div></div></div>
+    ${ss.length? painChartHtml(ss) : `<div class="card center muted">No sessions yet — the chart starts with your first check-in.</div>`}
+    ${ss.length?`<div class="card" style="padding:10px">
+      <table class="sess-log">
+        <thead><tr><th>Date</th><th>Type</th><th>Pain</th><th>Notes</th></tr></thead>
+        <tbody>${ss.slice().reverse().map(s=>`<tr>
+          <td>${fmtDate(s.date)}</td>
+          <td><span style="color:${SESSION_COLORS[s.sessionType]}">●</span> ${SESSION_LABELS[s.sessionType]||s.sessionType}</td>
+          <td>${s.painPre}/10</td>
+          <td class="faint">${[s.tinglingPre?"⚠ tingling":"",s.sorenessPre?"soreness >24h":"",
+            s.exercises&&s.exercises.some(e=>e.skipped&&e.skipReason==="symptoms")?"skip on symptoms":""].filter(Boolean).join(" · ")||"—"}</td>
+        </tr>`).join("")}</tbody>
+      </table></div>`:""}
+    ${S.flags.length?`<div class="card"><h3>Flags</h3>
+      ${S.flags.slice().reverse().map(f=>`<div class="spread small" style="padding:5px 0">
+        <span class="muted">${fmtDate(f.date)} — ${esc(f.detail)}</span>
+        <span style="color:${f.resolved?"var(--good)":"var(--crit)"}">${f.resolved?"resolved":"open"}</span></div>`).join("")}</div>`:""}
+  </div>`;
+}
+
+function painChartHtml(sessions){
+  const W=Math.max(340, sessions.length*34+70), H=220;
+  const padL=34, padR=14, padT=18, padB=34;
+  const iw=W-padL-padR, ih=H-padT-padB;
+  const n=sessions.length;
+  const x=i=> padL + (n===1? iw/2 : i/(n-1)*iw);
+  const y=v=> padT + (1-v/10)*ih;
+  // gridlines at 0,3,6,10 (3 and 6 are the safety thresholds)
+  const grid=[0,3,6,10].map(v=>`<line x1="${padL}" y1="${y(v)}" x2="${W-padR}" y2="${y(v)}" stroke="var(--chart-grid)" stroke-width="1" ${v===3||v===6?'stroke-dasharray="4 4"':""}/>
+    <text x="${padL-8}" y="${y(v)+4}" text-anchor="end" font-size="10" fill="var(--chart-muted)">${v}</text>`).join("");
+  const line=sessions.map((s,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(s.painPre).toFixed(1)).join(" ");
+  const dots=sessions.map((s,i)=>{
+    const c=SESSION_COLORS[s.sessionType]||"var(--s1)";
+    return `<circle cx="${x(i).toFixed(1)}" cy="${y(s.painPre).toFixed(1)}" r="5" fill="${c}" stroke="var(--chart-surface)" stroke-width="2"/>`
+      +(s.tinglingPre?`<text x="${x(i).toFixed(1)}" y="${(y(s.painPre)-11).toFixed(1)}" text-anchor="middle" font-size="11">⚠</text>`:"");
+  }).join("");
+  const flagMarks=S.flags.map(f=>{
+    const i=sessions.findIndex(s=>s.date>=f.date);
+    const xi=i<0?n-1:i;
+    return `<line x1="${x(xi).toFixed(1)}" y1="${padT}" x2="${x(xi).toFixed(1)}" y2="${H-padB}" stroke="#d03b3b" stroke-width="1" stroke-dasharray="2 3" opacity=".7"/>`;
+  }).join("");
+  const step=Math.max(1,Math.ceil(n/6));
+  const xlabels=sessions.map((s,i)=> i%step===0||i===n-1 ?
+    `<text x="${x(i).toFixed(1)}" y="${H-10}" text-anchor="middle" font-size="9" fill="var(--chart-muted)">${fmtDate(s.date)}</text>`:"").join("");
+  return `<div class="chart-wrap">
+    <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Pain before each session, 0 to 10, over time">
+      ${grid}${flagMarks}
+      <path d="${line}" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+      ${dots}${xlabels}
+      <line x1="${padL}" y1="${H-padB}" x2="${W-padR}" y2="${H-padB}" stroke="var(--chart-axis)" stroke-width="1"/>
+    </svg>
+    <div class="chart-legend">
+      <span class="li"><span class="dot" style="background:var(--s1)"></span>Full session</span>
+      <span class="li"><span class="dot" style="background:var(--s2)"></span>Light day</span>
+      <span class="li"><span class="dot" style="background:var(--s3)"></span>Recovery</span>
+      <span class="li">⚠ tingling</span>
+      <span class="li"><span style="color:#d03b3b">┊</span> flag</span>
+    </div>
+  </div>`;
+}
+
+/* ================================================================
+   PHYSIO VIEW (code-gated)
+   ================================================================ */
+function openPhysio(){
+  const m=openModal(`<div class="modal-top"><button class="back" data-close>←</button><h2>Physio access</h2></div>
+    <div class="card">
+      <p class="faint">For the treating physiotherapist.</p>
+      <input class="text" id="phCode" autocomplete="off" placeholder="Access code" style="margin:10px 0">
+      <button class="btn primary" id="phGo">Open clinical view</button>
+    </div>`);
+  m.querySelector("#phGo").onclick=()=>{
+    if((m.querySelector("#phCode").value||"").trim()!==PHYSIO_CODE){ toast("Wrong code"); return; }
+    renderPhysio(m);
+  };
+}
+function renderPhysio(m){
+  const adh=adherencePct();
+  const open=S.flags.filter(f=>!f.resolved);
+  const skips=S.sessions.flatMap(s=>s.exercises.filter(e=>e.skipped&&e.skipReason==="symptoms").map(e=>({date:s.date,id:e.id})));
+  const rival=S.sessions.flatMap(s=>s.exercises.filter(e=>EXERCISES[e.id]&&EXERCISES[e.id].isRival&&!e.skipped)
+      .map(e=>({date:s.date,load:e.load,pain:e.painDuring})));
+  m.querySelector(".inner").innerHTML=`
+    <div class="modal-top"><button class="back" data-close>←</button><h2>Clinical view</h2></div>
+    <div class="stat-grid">
+      <div class="stat-tile"><div class="v">${adh==null?"—":adh+"%"}</div><div class="k">ADHERENCE (vs expected)</div></div>
+      <div class="stat-tile"><div class="v">${S.sessions.length}</div><div class="k">SESSIONS</div></div>
+      <div class="stat-tile"><div class="v">${S.sessions.filter(s=>s.sessionType==="recovery").length}</div><div class="k">RECOVERY DAYS</div></div>
+      <div class="stat-tile"><div class="v">${open.length}</div><div class="k">OPEN FLAGS</div></div>
+    </div>
+    <div style="margin-top:12px">${S.sessions.length?painChartHtml(S.sessions):""}</div>
+    ${open.length?`<div class="card"><h3>Open flags</h3>${open.map((f,i)=>`
+      <div class="spread small" style="padding:6px 0"><span>${fmtDate(f.date)} — ${esc(f.detail)}</span>
+      <button class="btn slim auto" data-resolve="${S.flags.indexOf(f)}">Resolve</button></div>`).join("")}</div>`:""}
+    ${rival.length?`<div class="card"><h3>Key movement (floor lift) log</h3>
+      ${rival.map(r=>`<div class="spread small" style="padding:4px 0"><span class="muted">${fmtDate(r.date)}</span>
+      <span>${r.load?r.load+" kg":"—"} · pain ${r.pain==null?"—":r.pain+"/10"}</span></div>`).join("")}</div>`:""}
+    ${skips.length?`<div class="card"><h3>Symptom skips</h3>
+      ${skips.map(k=>`<div class="small muted" style="padding:3px 0">${fmtDate(k.date)} — ${esc(EXERCISES[k.id]?EXERCISES[k.id].name:k.id)}</div>`).join("")}</div>`:""}
+    <div class="card"><h3>Raw sessions</h3>
+      <div style="max-height:220px;overflow:auto;background:var(--panel-2);border-radius:8px;padding:8px">
+        <pre class="small" style="white-space:pre-wrap;color:var(--ink-2)">${esc(JSON.stringify(S.sessions.slice(-20),null,1))}</pre>
+      </div></div>
+    <div class="card"><h3>Controls</h3>
+      <div class="stack">
+        <div class="spread"><span class="small muted">Set phase</span>
+          <select id="phPhase" class="text" style="width:auto;min-height:44px">
+            ${PHASES.map(p=>`<option value="${p.num}" ${S.patient.currentPhase===p.num?"selected":""}>${p.num} — ${esc(p.title)}</option>`).join("")}
+          </select></div>
+        <button class="btn slim" id="phExport">⬇ Export full JSON</button>
+      </div></div>`;
+  m.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>{closeModal();render();});
+  m.querySelectorAll("[data-resolve]").forEach(b=>b.onclick=()=>{
+    S.flags[+b.dataset.resolve].resolved=true; save(); renderPhysio(m); });
+  m.querySelector("#phPhase").onchange=e=>{
+    S.patient.currentPhase=+e.target.value; S.patient.maintenance=false; save();
+    toast("Phase set to "+e.target.value); };
+  m.querySelector("#phExport").onclick=exportJson;
+}
+
+/* ================================================================
+   INIT
+   ================================================================ */
+tab = S.ui.onboarded ? (S.ui.lastTab||"today") : "today";
+if(!TABS.some(t=>t.id===tab)) tab="today";
+render();
+</script>
+</body>
+</html>
