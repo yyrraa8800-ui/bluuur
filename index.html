@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0d0d12">
 <title>Scapula Quest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <!--
   SCAPULA QUEST — single-file rehab adherence app.
   Plain CSS (no Tailwind CDN) so the app works fully offline after first load.
@@ -28,6 +31,7 @@ html{-webkit-text-size-adjust:100%}
   --chart-surface:#1a1a19; --chart-grid:#2c2c2a; --chart-axis:#383835;
   --chart-ink:#ffffff; --chart-ink2:#c3c2b7; --chart-muted:#898781;
   --s1:#3987e5; --s2:#d95926; --s3:#199e70;
+  --pixel:"Press Start 2P","Courier New",monospace;
 }
 body{
   background:var(--bg); color:var(--ink);
@@ -48,7 +52,7 @@ a{color:var(--accent)}
 .screen{animation:fadeIn .18s ease}
 @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
-.topbar h1{font-size:1.25rem}
+.topbar h1{font-family:var(--pixel);font-size:.82rem;line-height:1.7;letter-spacing:.01em}
 .topbar .sub{color:var(--ink-3);font-size:.8rem}
 
 .card{background:var(--panel);border:1px solid var(--line-soft);border-radius:var(--r);padding:16px;margin-bottom:12px}
@@ -249,6 +253,32 @@ hr.sep{border:none;border-top:1px solid var(--line-soft);margin:12px 0}
 
 .footer-links{text-align:center;padding:18px 0 8px;font-size:.8rem;color:var(--ink-3)}
 .footer-links a{color:var(--ink-3);text-decoration:underline;padding:8px 6px;display:inline-block}
+
+/* ============ retro dialog box ============ */
+.dialog-wrap{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center;
+  padding:14px;padding-bottom:calc(20px + env(safe-area-inset-bottom));background:rgba(0,0,0,.3)}
+.dialog-box{max-width:520px;width:100%;background:#f8f8f0;color:#16161e;
+  border:4px solid #16161e;border-radius:6px;box-shadow:0 0 0 3px #f8f8f0,0 12px 32px rgba(0,0,0,.55);
+  padding:16px 18px 22px;font-family:var(--pixel);font-size:.7rem;line-height:2;
+  min-height:104px;cursor:pointer;user-select:none;-webkit-user-select:none;position:relative}
+.dialog-box .arrow{position:absolute;right:14px;bottom:6px;animation:bob .8s steps(2) infinite;font-size:.7rem}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
+.dialog-speaker{position:absolute;top:-16px;left:12px;font-family:var(--pixel);font-size:.55rem;
+  background:#16161e;color:#f8f8f0;padding:6px 10px;border-radius:4px;letter-spacing:.04em}
+
+/* ============ starter choice ============ */
+.starter-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.starter-card{background:var(--panel);border:2px solid var(--line);border-radius:var(--r);
+  padding:12px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:170px}
+.starter-card svg{width:76px;height:76px}
+.starter-card.sel{border-color:var(--accent);background:var(--accent-soft)}
+.starter-card .sn{font-family:var(--pixel);font-size:.58rem;line-height:1.5;text-align:center}
+.starter-card .st{font-size:.68rem;color:var(--ink-3);text-align:center;line-height:1.35}
+.leader-chip{display:flex;gap:10px;align-items:center;background:var(--panel-2);border-radius:var(--r-sm);padding:10px 12px;margin-bottom:10px}
+.leader-chip .av{width:44px;height:44px;flex:none;border-radius:50%;background:var(--panel-3);border:2px solid var(--line);
+  display:flex;align-items:center;justify-content:center;font-size:1.4rem}
+.leader-chip .ln{font-family:var(--pixel);font-size:.6rem;line-height:1.6}
+.leader-chip .lq{font-size:.8rem;color:var(--ink-2);font-style:italic}
 input.text,input[type=number].text{
   width:100%;min-height:var(--tap);background:var(--panel-2);border:1px solid var(--line);
   border-radius:var(--r-sm);padding:10px 14px;
@@ -453,28 +483,36 @@ const PHASES = [
    daysPerWeek:7, minutes:12, restAllowance:1,
    exercises:["median-nerve-slider","wall-slide","prone-scap-set","scalene-stretch","levator-stretch","pec-minor-doorway","foam-roller-ext","open-book"],
    badge:{icon:"🌿", name:"Woods Badge"},
-   battle:{ title:"Gym Leader: Warden of the Woods",
+   battle:{ title:"Gym Leader: Warden of the Woods", leader:"Warden Silvae", avatar:"🌿",
+     quote:"The Woods test patience, not strength.",
+     winText:"Patience it is. The Woods are yours.",
      criteria:["Wall slide × 10 with no symptom increase","No floor-lift pain in the last 3 days"] } },
  { num:2, id:"route2", name:"Route 2", title:"Scapula Ridge", weeks:"Weeks 2–3",
    goal:"Load the stabilisers in low-upper-trap positions. Rebuild the floor lift.",
    daysPerWeek:5, minutes:25, restAllowance:2,
    exercises:["median-nerve-slider-m","prone-v-raise","backward-rocking-dal","prone-horiz-ext-er","prone-er-90","push-up-plus","dynamic-hug","band-row","kb-deadlift","dnf-hold"],
    badge:{icon:"⛰️", name:"Ridge Badge"},
-   battle:{ title:"Gym Leader: Master of the Ridge",
+   battle:{ title:"Gym Leader: Master of the Ridge", leader:"Leader Serra", avatar:"⛰️",
+     quote:"The Ridge only respects a set scapula.",
+     winText:"Set, strong and steady — the Ridge yields.",
      criteria:["Hinge to floor and lift 20 kg — clean form, no symptom reproduction","Prone V-raise × 12 with 2 kg","No paraesthesia at rest or during daily activity"] } },
  { num:3, id:"route3", name:"Route 3", title:"Iron Gym", weeks:"Weeks 4–5",
    goal:"Back to compound lifting. Each new lift gets a 24-hour hold before progressing.",
    daysPerWeek:4, minutes:35, restAllowance:3,
    exercises:["wu-v-raise","wu-push-up-plus","wu-band-row","trap-bar-dl","chest-supported-row","lat-pulldown","db-bench","farmers-carry","landmine-press"],
    badge:{icon:"🏋️", name:"Iron Badge"},
-   battle:{ title:"Gym Leader: Iron Gym Champion",
+   battle:{ title:"Gym Leader: Iron Gym Champion", leader:"Leader Ferra", avatar:"🏋️",
+     quote:"Iron answers only to clean form.",
+     winText:"Clean as forged steel. The Iron Gym salutes you.",
      criteria:["Trap bar pulled from the floor with clean form","All Route 3 lifts symptom-free for a week","Landmine press progressed to standing"] } },
  { num:4, id:"route4", name:"Champion's Road", title:"Champion's Road", weeks:"Week 6+",
    goal:"Progressive return to previous working loads over 3–4 weeks. The graduation test is shrugs — the last thing to return.",
    daysPerWeek:4, minutes:45, restAllowance:3,
    exercises:["wu-v-raise","wu-push-up-plus","wu-band-row","trap-bar-dl","chest-supported-row","lat-pulldown","db-bench","farmers-carry","landmine-press"],
    badge:{icon:"👑", name:"Champion Badge"},
-   battle:{ title:"The Graduation Test: Shrugs",
+   battle:{ title:"The Graduation Test: Shrugs", leader:"Champion Levato", avatar:"👑",
+     quote:"The final gate is the first thing that ever hurt you.",
+     winText:"The gate is open. Take the title.",
      criteria:["Light-load shrug, 3 s hold — zero symptom reproduction","Working loads back to pre-injury numbers","Physio sign-off"],
      isGraduation:true } },
 ];
@@ -509,61 +547,109 @@ const XP = {
   maxLevel:60,
 };
 
-/* ---------- CREATURE LINE (original creatures — no third-party game assets) ---------- */
+/* ---------- STARTER LINES (original creatures — no third-party game assets) ----------
+   Three starter partners, chosen at the start of the quest, each with three
+   evolution stages. Shared stage geometry, per-line palette + head feature —
+   edit palettes/names here freely. */
 const TYPE_META = {
   mobility:{label:"Mobility", cls:"type-mobility", game:"Grass"},
   strength:{label:"Strength", cls:"type-strength", game:"Fighting"},
   neural:{label:"Neural", cls:"type-neural", game:"Psychic"},
   endurance:{label:"Endurance", cls:"type-endurance", game:"Steel"},
 };
-const CREATURES = [
- { species:"Scapling", stage:1, flavor:"A small winged creature shaped like a shoulder blade. Timid, but it never stops flapping.",
-   svg:`<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Scapling">
-    <ellipse cx="100" cy="172" rx="46" ry="10" fill="#000" opacity=".25"/>
-    <path d="M58 108 Q30 84 26 52 Q52 62 66 84 Z" fill="#2f8f83"/>
-    <path d="M142 108 Q170 84 174 52 Q148 62 134 84 Z" fill="#2f8f83"/>
-    <path d="M100 42 Q146 46 148 96 Q150 140 100 162 Q50 140 52 96 Q54 46 100 42 Z" fill="#49bfae"/>
-    <path d="M100 42 Q146 46 148 96 Q149 118 128 140 Q120 96 100 42 Z" fill="#3aa596" opacity=".6"/>
-    <circle cx="82" cy="96" r="9" fill="#12222a"/><circle cx="118" cy="96" r="9" fill="#12222a"/>
-    <circle cx="85" cy="93" r="3" fill="#fff"/><circle cx="121" cy="93" r="3" fill="#fff"/>
-    <path d="M92 118 Q100 124 108 118" stroke="#12222a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-    <path d="M96 34 Q100 20 110 24" stroke="#2f8f83" stroke-width="5" fill="none" stroke-linecap="round"/>
-    <ellipse cx="70" cy="112" rx="6" ry="4" fill="#f5a8b0" opacity=".55"/>
-    <ellipse cx="130" cy="112" rx="6" ry="4" fill="#f5a8b0" opacity=".55"/>
-   </svg>` },
- { species:"Traptix", stage:2, flavor:"Broader and more angular. Its trapezoid crest locks steady under load.",
-   svg:`<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Traptix">
-    <ellipse cx="100" cy="176" rx="56" ry="10" fill="#000" opacity=".25"/>
-    <path d="M50 96 Q14 76 8 36 Q46 48 62 76 Z" fill="#4a3aa7"/>
-    <path d="M150 96 Q186 76 192 36 Q154 48 138 76 Z" fill="#4a3aa7"/>
-    <path d="M100 30 L152 60 L146 130 Q140 158 100 168 Q60 158 54 130 L48 60 Z" fill="#6a5ad0"/>
-    <path d="M100 30 L152 60 L146 130 Q143 145 122 156 Q118 90 100 30 Z" fill="#5847bb" opacity=".7"/>
-    <path d="M74 58 L100 42 L126 58 L100 70 Z" fill="#9085e9"/>
-    <circle cx="80" cy="96" r="10" fill="#141024"/><circle cx="120" cy="96" r="10" fill="#141024"/>
-    <circle cx="83" cy="92" r="3.4" fill="#fff"/><circle cx="123" cy="92" r="3.4" fill="#fff"/>
-    <path d="M88 122 Q100 130 112 122" stroke="#141024" stroke-width="4" fill="none" stroke-linecap="round"/>
-    <path d="M66 140 L78 150 M134 140 L122 150" stroke="#4a3aa7" stroke-width="6" stroke-linecap="round"/>
-   </svg>` },
- { species:"Rhombarion", stage:3, flavor:"Full-winged and unshakeable. Nothing it picks up ever feels heavy again.",
-   svg:`<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Rhombarion">
-    <ellipse cx="100" cy="182" rx="64" ry="10" fill="#000" opacity=".25"/>
-    <path d="M44 90 Q2 66 0 18 Q44 34 62 68 Z" fill="#b8862b"/>
-    <path d="M156 90 Q198 66 200 18 Q156 34 138 68 Z" fill="#b8862b"/>
-    <path d="M52 100 Q20 86 12 52 Q48 60 64 84 Z" fill="#e0aa45"/>
-    <path d="M148 100 Q180 86 188 52 Q152 60 136 84 Z" fill="#e0aa45"/>
-    <path d="M100 18 L156 74 L128 156 Q116 174 100 176 Q84 174 72 156 L44 74 Z" fill="#f2c14e"/>
-    <path d="M100 18 L156 74 L128 156 Q120 168 106 173 Q112 90 100 18 Z" fill="#d9a838" opacity=".75"/>
-    <path d="M100 34 L128 62 L100 78 L72 62 Z" fill="#fff3d1" opacity=".8"/>
-    <circle cx="80" cy="98" r="10" fill="#231a06"/><circle cx="120" cy="98" r="10" fill="#231a06"/>
-    <circle cx="83" cy="94" r="3.4" fill="#fff"/><circle cx="123" cy="94" r="3.4" fill="#fff"/>
-    <path d="M86 124 Q100 134 114 124" stroke="#231a06" stroke-width="4" fill="none" stroke-linecap="round"/>
-    <path d="M64 148 L80 160 M136 148 L120 160" stroke="#b8862b" stroke-width="7" stroke-linecap="round"/>
-    <path d="M96 12 L100 0 L104 12" stroke="#e0aa45" stroke-width="4" fill="none" stroke-linecap="round"/>
-   </svg>` },
+function headVerdant(x,y,pal){ return `<path d="M${x-4} ${y} Q${x} ${y-14} ${x+12} ${y-10}" stroke="${pal.wing}" stroke-width="5" fill="none" stroke-linecap="round"/>`; }
+function headEmber(x,y,pal){ return `<path d="M${x} ${y} Q${x-9} ${y-9} ${x-2} ${y-20} Q${x+3} ${y-10} ${x} ${y} Z" fill="#ff9f43"/><path d="M${x+9} ${y+1} Q${x+4} ${y-6} ${x+10} ${y-14} Q${x+14} ${y-5} ${x+9} ${y+1} Z" fill="#ffd166"/>`; }
+function headTide(x,y,pal){ return `<path d="M${x} ${y-17} Q${x+9} ${y-5} ${x} ${y+1} Q${x-9} ${y-5} ${x} ${y-17} Z" fill="#9cc8f5"/>`; }
+
+function stage1Svg(pal,head,name){ return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${name}">
+  <ellipse cx="100" cy="172" rx="46" ry="10" fill="#000" opacity=".25"/>
+  <path d="M58 108 Q30 84 26 52 Q52 62 66 84 Z" fill="${pal.wing}"/>
+  <path d="M142 108 Q170 84 174 52 Q148 62 134 84 Z" fill="${pal.wing}"/>
+  <path d="M100 42 Q146 46 148 96 Q150 140 100 162 Q50 140 52 96 Q54 46 100 42 Z" fill="${pal.body}"/>
+  <path d="M100 42 Q146 46 148 96 Q149 118 128 140 Q120 96 100 42 Z" fill="${pal.shade}" opacity=".6"/>
+  <circle cx="82" cy="96" r="9" fill="${pal.eye}"/><circle cx="118" cy="96" r="9" fill="${pal.eye}"/>
+  <circle cx="85" cy="93" r="3" fill="#fff"/><circle cx="121" cy="93" r="3" fill="#fff"/>
+  <path d="M92 118 Q100 124 108 118" stroke="${pal.eye}" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  ${head}
+  <ellipse cx="70" cy="112" rx="6" ry="4" fill="#f5a8b0" opacity=".55"/>
+  <ellipse cx="130" cy="112" rx="6" ry="4" fill="#f5a8b0" opacity=".55"/>
+ </svg>`; }
+function stage2Svg(pal,head,name){ return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${name}">
+  <ellipse cx="100" cy="176" rx="56" ry="10" fill="#000" opacity=".25"/>
+  <path d="M50 96 Q14 76 8 36 Q46 48 62 76 Z" fill="${pal.wing}"/>
+  <path d="M150 96 Q186 76 192 36 Q154 48 138 76 Z" fill="${pal.wing}"/>
+  <path d="M100 30 L152 60 L146 130 Q140 158 100 168 Q60 158 54 130 L48 60 Z" fill="${pal.body}"/>
+  <path d="M100 30 L152 60 L146 130 Q143 145 122 156 Q118 90 100 30 Z" fill="${pal.shade}" opacity=".7"/>
+  <path d="M74 58 L100 42 L126 58 L100 70 Z" fill="${pal.crest}"/>
+  <circle cx="80" cy="96" r="10" fill="${pal.eye}"/><circle cx="120" cy="96" r="10" fill="${pal.eye}"/>
+  <circle cx="83" cy="92" r="3.4" fill="#fff"/><circle cx="123" cy="92" r="3.4" fill="#fff"/>
+  <path d="M88 122 Q100 130 112 122" stroke="${pal.eye}" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M66 140 L78 150 M134 140 L122 150" stroke="${pal.wing}" stroke-width="6" stroke-linecap="round"/>
+  ${head}
+ </svg>`; }
+function stage3Svg(pal,head,name){ return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${name}">
+  <ellipse cx="100" cy="182" rx="64" ry="10" fill="#000" opacity=".25"/>
+  <path d="M44 90 Q2 66 0 18 Q44 34 62 68 Z" fill="${pal.wingDeep}"/>
+  <path d="M156 90 Q198 66 200 18 Q156 34 138 68 Z" fill="${pal.wingDeep}"/>
+  <path d="M52 100 Q20 86 12 52 Q48 60 64 84 Z" fill="${pal.wing}"/>
+  <path d="M148 100 Q180 86 188 52 Q152 60 136 84 Z" fill="${pal.wing}"/>
+  <path d="M100 18 L156 74 L128 156 Q116 174 100 176 Q84 174 72 156 L44 74 Z" fill="${pal.body}"/>
+  <path d="M100 18 L156 74 L128 156 Q120 168 106 173 Q112 90 100 18 Z" fill="${pal.shade}" opacity=".75"/>
+  <path d="M100 34 L128 62 L100 78 L72 62 Z" fill="${pal.facet}" opacity=".8"/>
+  <circle cx="80" cy="98" r="10" fill="${pal.eye}"/><circle cx="120" cy="98" r="10" fill="${pal.eye}"/>
+  <circle cx="83" cy="94" r="3.4" fill="#fff"/><circle cx="123" cy="94" r="3.4" fill="#fff"/>
+  <path d="M86 124 Q100 134 114 124" stroke="${pal.eye}" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M64 148 L80 160 M136 148 L120 160" stroke="${pal.wingDeep}" stroke-width="7" stroke-linecap="round"/>
+  ${head}
+ </svg>`; }
+
+const STARTERS = [
+ { id:"verdant", typeWord:"Grass", pick:"Calm and steady. Grows a little every single day.",
+   head:headVerdant,
+   pals:[
+     {wing:"#2f8f83", body:"#49bfae", shade:"#3aa596", eye:"#12222a"},
+     {wing:"#1f7a5e", body:"#35a87c", shade:"#2b8f68", crest:"#7fd6ad", eye:"#0f231a"},
+     {wingDeep:"#155e43", wing:"#2fa172", body:"#3ec98b", shade:"#2fae76", facet:"#d8f7e6", eye:"#0f231a"} ],
+   stages:[
+     {species:"Scapling",   flavor:"A small winged creature shaped like a shoulder blade. Timid, but it never stops flapping."},
+     {species:"Traptix",    flavor:"Broader and more angular. Its trapezoid crest locks steady under load."},
+     {species:"Rhombarion", flavor:"Full-winged and unshakeable. Nothing it picks up ever feels heavy again."} ] },
+ { id:"ember", typeWord:"Fire", pick:"All heart, all-in. Burns brightest on hard days.",
+   head:headEmber,
+   pals:[
+     {wing:"#b85c2b", body:"#f0924b", shade:"#d97b38", eye:"#2a1408"},
+     {wing:"#a3401f", body:"#e86f3a", shade:"#cc5c2c", crest:"#ffb37a", eye:"#2a1408"},
+     {wingDeep:"#7e2a14", wing:"#c14a22", body:"#ef7d3d", shade:"#d3662c", facet:"#ffe0c2", eye:"#2a1408"} ],
+   stages:[
+     {species:"Cindret",    flavor:"A little ember with wing-buds. It flares up when its trainer shows up to train."},
+     {species:"Flaretrap",  flavor:"Its crest burns steadier now. Heat without the shrug."},
+     {species:"Pyrothorax", flavor:"A furnace with perfect posture. Its flame never flickers under a heavy lift."} ] },
+ { id:"tide", typeWord:"Water", pick:"Cool under pressure. Never rushes a rep.",
+   head:headTide,
+   pals:[
+     {wing:"#2b6cb8", body:"#57a8ea", shade:"#4590d6", eye:"#0b1a2e"},
+     {wing:"#1f4fa3", body:"#3f86dd", shade:"#3372c4", crest:"#9cc8f5", eye:"#0b1a2e"},
+     {wingDeep:"#143a7e", wing:"#2a63b8", body:"#4b93e8", shade:"#3a7ccc", facet:"#dcedff", eye:"#0b1a2e"} ],
+   stages:[
+     {species:"Dribblet",   flavor:"A drop-shaped drifter with tiny fins. It flows around pain instead of through it."},
+     {species:"Tidescale",  flavor:"Its currents run deeper. Smooth in the middle of the range."},
+     {species:"Hydrolatus", flavor:"A calm sea with an iron floor. It pulls from the depths with ease."} ] },
 ];
+const STAGE_BUILDERS=[stage1Svg,stage2Svg,stage3Svg];
+const HEAD_ANCHORS=[[100,34],[100,30],[100,16]];
+function buildCreatureSvg(line, stageNum){
+  const pal=line.pals[stageNum-1];
+  const [hx,hy]=HEAD_ANCHORS[stageNum-1];
+  return STAGE_BUILDERS[stageNum-1](pal, line.head(hx,hy,pal), line.stages[stageNum-1].species);
+}
+function starterLine(){ return STARTERS[S.creature.starterId||0]; }
+function stageData(stageNum){
+  const L=starterLine(); const st=L.stages[stageNum-1];
+  return {species:st.species, flavor:st.flavor, stage:stageNum, svg:buildCreatureSvg(L,stageNum)};
+}
 /* Evolution moments: end of Phase 1 → stage 2, end of Phase 2 → stage 3.
-   End of Phase 3 = Iron Badge; end of Phase 4 = Champion Badge (no 4th stage —
-   Rhombarion is the final form; the Champion aura marks graduation). */
+   End of Phase 3 = Iron Badge; end of Phase 4 = Champion Badge (stage 3 is the
+   final form; the Champion title marks graduation). */
 const EVOLVE_AT_PHASE = {1:2, 2:3};
 
 /* END CONFIG ===================================================== */
@@ -581,7 +667,7 @@ function freshState(){
   return {
     schemaVersion: SCHEMA_VERSION,
     patient: { name:"", startDate:null, currentPhase:1, currentDay:1, graduated:false, maintenance:false },
-    creature: { species:CREATURES[0].species, nickname:"", level:XP.startLevel, xp:0, evolutionStage:1 },
+    creature: { starterId:0, species:"Scapling", nickname:"", level:XP.startLevel, xp:0, evolutionStage:1 },
     badges: [],                    // [{phase, icon, name, date}]
     sessions: [],                  // see spec §5
     personalBests: {},             // exId -> {maxLoad, maxReps, date}
@@ -601,7 +687,9 @@ function loadState(){
     const parsed = JSON.parse(raw);
     if(!parsed || typeof parsed!=="object" || !parsed.schemaVersion) return freshState();
     // future migrations branch on parsed.schemaVersion here
-    return Object.assign(freshState(), parsed);
+    const st = Object.assign(freshState(), parsed);
+    if(st.creature && st.creature.starterId==null) st.creature.starterId=0;
+    return st;
   }catch(e){ return freshState(); }
 }
 function save(){
@@ -781,8 +869,8 @@ function completeBattle(phaseNum, via){
   const newStage=EVOLVE_AT_PHASE[phaseNum];
   if(newStage && S.creature.evolutionStage<newStage){
     S.creature.evolutionStage=newStage;
-    S.creature.species=CREATURES[newStage-1].species;
-    evolved=CREATURES[newStage-1];
+    S.creature.species=stageData(newStage).species;
+    evolved=newStage;
   }
   if(phaseNum<PHASES.length){
     S.patient.currentPhase=phaseNum+1; S.patient.currentDay=1;
@@ -846,6 +934,33 @@ function fallbackCopy(txt){
   ta.select(); try{document.execCommand("copy");toast("Copied — paste it to your physio");}catch(e){toast("Couldn't copy automatically");}
   ta.remove();
 }
+/* Retro dialog box: typewriter text, tap to reveal / advance. */
+function showDialog(speaker, lines, onDone){
+  const old=document.getElementById("dialog"); if(old) old.remove();
+  const wrap=document.createElement("div");
+  wrap.className="dialog-wrap"; wrap.id="dialog";
+  wrap.innerHTML=`<div class="dialog-box">${speaker?`<span class="dialog-speaker">${esc(speaker)}</span>`:""}
+    <span class="dlg-text"></span><span class="arrow" hidden>▼</span></div>`;
+  document.body.appendChild(wrap);
+  const txt=wrap.querySelector(".dlg-text"), arrow=wrap.querySelector(".arrow");
+  let li=0, ci=0, timer=null, typing=false;
+  function type(){
+    typing=true; arrow.hidden=true;
+    timer=setInterval(()=>{
+      ci++; txt.textContent=lines[li].slice(0,ci);
+      if(ci>=lines[li].length){ clearInterval(timer); typing=false; arrow.hidden=false; }
+    },16);
+  }
+  function advance(){
+    if(typing){ clearInterval(timer); ci=lines[li].length; txt.textContent=lines[li]; typing=false; arrow.hidden=false; return; }
+    li++;
+    if(li>=lines.length){ wrap.remove(); if(onDone) onDone(); return; }
+    ci=0; txt.textContent=""; type();
+  }
+  wrap.onclick=advance;
+  txt.textContent=""; ci=0; type();
+}
+
 /* Wake lock: held only while an exercise card is open (one exercise at a time). */
 let wakeLock=null;
 async function holdWake(){ try{ if("wakeLock" in navigator) wakeLock=await navigator.wakeLock.request("screen"); }catch(e){} }
@@ -939,37 +1054,86 @@ function openModal(innerHtml, opts={}){
 function closeModal(){ const m=$("#modal"); if(m) m.remove(); releaseWake(); }
 
 /* ================================================================
-   ONBOARDING
+   ONBOARDING — professor intro → starter choice → trainer form
    ================================================================ */
+let obState={step:"intro", starter:null, introDone:false};
+const PROFESSOR="PROF. TERES";
 function viewOnboarding(){
-  const c=CREATURES[0];
-  return `<div class="screen">
-    <div class="center" style="padding:18px 0 6px">
-      <h1 style="font-size:1.6rem">Scapula Quest</h1>
-      <p class="muted small">Your rehab plan, one route at a time.</p>
-    </div>
-    <div class="creature-stage"><div class="breathe">${c.svg}</div></div>
-    <div class="card">
-      <h2>A wild ${c.species} appeared!</h2>
-      <p class="muted small">${esc(c.flavor)} It grows every time you train — and every time you rest when resting is the right call.</p>
-      <div class="stack" style="margin-top:12px">
-        <label class="small muted" for="obName">Your name</label>
-        <input class="text" id="obName" autocomplete="off" placeholder="Trainer name">
-        <label class="small muted" for="obNick">Nickname your ${c.species} (optional)</label>
-        <input class="text" id="obNick" autocomplete="off" placeholder="${c.species}">
+  if(obState.step==="pick"){
+    return `<div class="screen">
+      <div class="center" style="padding:18px 0 6px">
+        <h1 style="font-family:var(--pixel);font-size:1rem;line-height:1.8">Scapula Quest</h1>
+        <p class="muted small">Choose your partner</p>
       </div>
+      <div class="starter-grid">
+        ${STARTERS.map((L,i)=>`<button class="starter-card ${obState.starter===i?"sel":""}" data-starter="${i}">
+          ${buildCreatureSvg(L,1)}
+          <span class="sn">${esc(L.stages[0].species)}</span>
+          <span class="type-chip ${i===0?"type-mobility":i===1?"type-strength":"type-endurance"}">${L.typeWord}</span>
+          <span class="st">${esc(L.pick)}</span>
+        </button>`).join("")}
+      </div>
+      <p class="faint center">Tap a partner to hear about it — they all level the same way. Pick with your heart.</p>
+    </div>`;
+  }
+  if(obState.step==="form"){
+    const L=STARTERS[obState.starter??0];
+    return `<div class="screen">
+      <div class="creature-stage"><div class="breathe">${buildCreatureSvg(L,1)}</div></div>
+      <div class="card">
+        <h2>${esc(L.stages[0].species)} joins your team!</h2>
+        <p class="muted small">${esc(L.stages[0].flavor)} It grows every time you train — and every time you rest when resting is the right call.</p>
+        <div class="stack" style="margin-top:12px">
+          <label class="small muted" for="obName">Your name</label>
+          <input class="text" id="obName" autocomplete="off" placeholder="Trainer name">
+          <label class="small muted" for="obNick">Nickname your ${esc(L.stages[0].species)} (optional)</label>
+          <input class="text" id="obNick" autocomplete="off" placeholder="${esc(L.stages[0].species)}">
+        </div>
+      </div>
+      ${redFlagBody()}
+      <button class="btn primary" id="obStart">Start the quest</button>
+    </div>`;
+  }
+  // intro backdrop (dialog overlays it)
+  return `<div class="screen">
+    <div class="center" style="padding:40px 0 10px">
+      <h1 style="font-family:var(--pixel);font-size:1.15rem;line-height:1.9">Scapula<br>Quest</h1>
+      <div style="font-size:2.2rem;margin-top:18px">🧑‍🔬</div>
     </div>
-    ${redFlagBody()}
-    <button class="btn primary" id="obStart">Start the quest</button>
   </div>`;
 }
 function wireOnboarding(){
-  $("#obStart").onclick=()=>{
-    S.patient.name=$("#obName").value.trim()||"Trainer";
-    S.creature.nickname=$("#obNick").value.trim()||"";
+  if(obState.step==="intro" && !obState.introDone && !document.getElementById("dialog")){
+    showDialog(PROFESSOR,[
+      "Hello there! Glad you made it.",
+      "My name is TERES. Folks call me the shoulder professor.",
+      "Your very own quest is about to begin — getting that shoulder back to full power, one route at a time.",
+      "Three partner creatures are waiting for you. Go on — choose the one that feels right!",
+    ],()=>{ obState.introDone=true; obState.step="pick"; render(); });
+  }
+  document.querySelectorAll("[data-starter]").forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.starter;
+    obState.starter=i; render();
+    const L=STARTERS[i];
+    showDialog(PROFESSOR,[
+      L.stages[0].species+"! "+L.pick,
+      "So — will "+L.stages[0].species+" be your partner?",
+    ],()=>{
+      showDialog(PROFESSOR,["Excellent choice! I can tell you two will go far."],()=>{
+        obState.step="form"; render();
+      });
+    });
+  });
+  const st=document.getElementById("obStart");
+  if(st) st.onclick=()=>{
+    S.patient.name=document.getElementById("obName").value.trim()||"Trainer";
+    S.creature.starterId=obState.starter??0;
+    S.creature.species=STARTERS[S.creature.starterId].stages[0].species;
+    S.creature.nickname=document.getElementById("obNick").value.trim()||"";
     S.patient.startDate=todayKey();
     S.ui.onboarded=true;
     save(); render();
+    showDialog(PROFESSOR,["One last thing — the red-flag list in the footer is the only part of this app that outranks me. If it ever applies, stop and call your physio. Now go get that first badge!"]);
   };
 }
 
@@ -998,7 +1162,7 @@ function viewToday(){
       <div><h1>${S.patient.maintenance?esc(MAINTENANCE.name):esc(ph.name)+": "+esc(ph.title)}</h1>
       <div class="sub">${S.patient.maintenance?"Maintenance · 2×/week":esc(ph.weeks)+" · ~"+ph.minutes+" min · "+ph.daysPerWeek+" days/week"}</div></div>
       <div class="center" style="flex:none">
-        <div style="width:56px">${CREATURES[S.creature.evolutionStage-1].svg}</div>
+        <div style="width:56px">${stageData(S.creature.evolutionStage).svg}</div>
         <div class="faint" style="font-size:.65rem">Lv ${S.creature.level}</div>
       </div>
     </div>
@@ -1146,14 +1310,14 @@ function recoveryCard(sess){
   return `<div class="card">
     <div class="recovery-hero">
       <div class="big">🧪</div>
-      <h2>Recovery day at the Creature Centre</h2>
+      <h2>Recovery day at the Centre</h2>
       <p class="muted small" style="margin-top:6px">${creatureName()} is resting up. No loaded training today${sess.forced?" — your check-in made the call, and it's the right one":""}.</p>
       <p class="small" style="margin-top:10px"><strong>+${XP.recoveryDay} XP.</strong> Your streak continues.</p>
       ${first?`<div class="progress-note">First recovery day: taking a rest day when your body asks for one <em>is</em> following the plan. The streak counts plan-following, not pain tolerance.</div>`:""}
     </div>
     <div class="stack">
       <button class="btn" data-act="physio-msg">📋 Copy a summary for your physio</button>
-      <p class="faint center">Gentle walking and normal daily activity are fine. Check in again tomorrow.</p>
+      <p class="faint center">Nurse's orders: gentle walking and normal daily activity are fine. Your team will be fighting fit — see you tomorrow!</p>
     </div>
   </div>`;
 }
@@ -1366,8 +1530,9 @@ function logExercise(ex,skipped){
     skipped:false, skipReason:null, painDuring:exDraft.painDuring};
   sess.exercises.push(entry);
   const isPB = updatePB(ex.id, entry.load, entry.repsCompleted);
+  const fullDose = entry.setsCompleted>=(ex.dose.sets||1) && (!ex.dose.reps || (entry.repsCompleted||0)>=ex.dose.reps);
   save(); closeModal(); render();
-  toast(isPB ? "New personal best! ✦" : esc(ex.move)+" logged ✓");
+  toast(isPB ? "A new record! "+creatureName()+" grew stronger!" : fullDose ? "It's super effective!" : esc(ex.move)+" logged ✓");
   if(entry.painDuring!=null && entry.painDuring>=4)
     setTimeout(()=>toast("That was above 3/10 — worth easing the load next time"),2700);
 }
@@ -1397,7 +1562,7 @@ function finishSession(){
 function showSummary(sess,xp,levels,fullBonus,rival){
   const p=xpProgress();
   const m=openModal(`<div class="modal-top"><h2>Session complete</h2></div>
-    <div class="creature-stage"><div class="breathe">${CREATURES[S.creature.evolutionStage-1].svg}</div></div>
+    <div class="creature-stage"><div class="breathe">${stageData(S.creature.evolutionStage).svg}</div></div>
     <div class="card">
       <div class="lvl-line"><span class="lv">${esc(creatureName())} · Lv ${S.creature.level}</span>${levels>0?`<span class="type-chip" style="background:var(--xp);color:#0d0d12">LEVEL UP${levels>1?" ×"+levels:""}!</span>`:""}</div>
       <div class="xp-bar"><div class="fill" style="width:${p.pct}%"></div></div>
@@ -1437,6 +1602,10 @@ function openBattle(){
 function battleHtml(ph){
   const allTicked=battleTicks.every(Boolean);
   return `<div class="modal-top"><button class="back" data-close>←</button><h2>${esc(ph.battle.title)}</h2></div>
+    <div class="leader-chip">
+      <span class="av">${ph.battle.avatar||"🏟️"}</span>
+      <span><span class="ln">${esc(ph.battle.leader||"")}</span><br><span class="lq">“${esc(ph.battle.quote||"")}”</span></span>
+    </div>
     <div class="card">
       <p class="muted small">Every line has to be true — no rounding up. If one isn't there yet, that's just more training, not a loss.</p>
       <div style="margin-top:8px">
@@ -1476,14 +1645,20 @@ function wireBattle(m,ph){
 }
 function winBattle(ph,via){
   closeModal();
-  const evolved=completeBattle(ph.num,via);
-  if(evolved) showEvolution(evolved, ()=>{ badgeToastAndRender(ph); });
-  else { badgeToastAndRender(ph); if(ph.battle.isGraduation) showGraduation(); }
+  const evolvedStage=completeBattle(ph.num,via);
+  const after=()=>{
+    render();
+    showDialog(ph.battle.leader,[
+      ph.battle.winText,
+      (S.patient.name||"Trainer")+" received the "+ph.badge.name+"!",
+    ], ph.battle.isGraduation? showGraduation : null);
+  };
+  if(evolvedStage) showEvolution(stageData(evolvedStage-1), stageData(evolvedStage), after);
+  else after();
 }
-function badgeToastAndRender(ph){ render(); toast(ph.badge.icon+" "+ph.badge.name+" earned!"); }
 function showGraduation(){
   openModal(`<div class="modal-top"><h2>👑 Champion</h2></div>
-    <div class="creature-stage"><div class="breathe">${CREATURES[2].svg}</div></div>
+    <div class="creature-stage"><div class="breathe">${stageData(3).svg}</div></div>
     <div class="card center">
       <h2>Quest complete</h2>
       <p class="muted small" style="margin-top:6px">Shrugs are back, loads are back, and ${esc(creatureName())} is at final form. The post-game begins: two accessory sessions a week keeps the title. Champions keep training.</p>
@@ -1492,8 +1667,7 @@ function showGraduation(){
 }
 
 /* ----- evolution moment ----- */
-function showEvolution(newC, onDone){
-  const oldC=CREATURES[newC.stage-2]||CREATURES[0];
+function showEvolution(oldC, newC, onDone){
   const ov=document.createElement("div");
   ov.className="evo-overlay";
   ov.innerHTML=`<h2 style="font-size:1.2rem">What? ${esc(creatureName())} is evolving!</h2>
@@ -1571,7 +1745,7 @@ function openDexEntry(id){
    TRAINER CARD
    ================================================================ */
 function viewTrainer(){
-  const c=CREATURES[S.creature.evolutionStage-1];
+  const c=stageData(S.creature.evolutionStage);
   const p=xpProgress();
   const streak=currentStreak();
   const pbs=Object.entries(S.personalBests).filter(([,v])=>v.maxLoad||v.maxReps);

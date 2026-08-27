@@ -1,6 +1,10 @@
 # Scapula Quest
 
-A single-file, offline-capable rehab adherence app for one physiotherapy patient, dressed up as a creature-collecting RPG. Everything lives in **`index.html`** — no build step, no backend, no dependencies (plain CSS was chosen over the Tailwind CDN so the page has zero network dependencies after first load).
+A single-file, offline-capable rehab adherence app for one physiotherapy patient, dressed up as a creature-collecting RPG. Everything lives in **`index.html`** — no build step, no backend, no dependencies (plain CSS was chosen over the Tailwind CDN; the only external asset is the "Press Start 2P" pixel font from Google Fonts, which degrades to monospace offline).
+
+## The homage (and the legal line)
+
+The game is a deep homage to classic creature-collecting RPGs built entirely from *mechanics and structure*, which aren't protectable: a Professor (Prof. Teres) welcomes you and offers a **choice of three starters** (Grass / Fire / Water-flavored lines — Scapling/Traptix/Rhombarion, Cindret/Flaretrap/Pyrothorax, Dribblet/Tidescale/Hydrolatus), retro typewriter dialog boxes with the blinking ▼, named Gym Leaders with taunts and victory lines, badges, evolutions, "It's super effective!", a Centre for recovery days, and a Dex. **No actual Pokémon names, characters, sprites, artwork, or the Poké Ball appear, and near-copies with "slight details changed" are deliberately avoided** — a recognizable copy of a protected character design is infringement regardless of renaming, and this is a publicly hosted page. All creatures and characters are original.
 
 > This file is the app's README. The repo's own `README.MD` belongs to the unrelated project that lives on the default branch.
 
@@ -23,7 +27,8 @@ A single-file, offline-capable rehab adherence app for one physiotherapy patient
 | `PHYSIO_CODE` | Unlocks the Physio view and verifies Gym Leader Battles. **Change it before sharing the link** (currently `SCAP2026`). |
 | `VIDEOS` | One slot per exercise. Replace `PASTE_ID_HERE` with the YouTube ID (unlisted videos, embedded via `youtube-nocookie.com`). Placeholders show a tidy "video coming soon" state. |
 | `EXERCISES` | Name, move name, type, dose, cues, common-mistake line, and behaviour flags (`dropOnLight`, `tracksLoad`, `isRival`, `compound`, `verify`). |
-| `PHASES` | The four routes: exercise lists, days/week, streak grace (`restAllowance`), badge, and Gym Leader Battle criteria. |
+| `PHASES` | The four routes: exercise lists, days/week, streak grace (`restAllowance`), badge, and Gym Leader Battle criteria + leader name/quote/victory line. |
+| `STARTERS` | The three starter lines: names, flavor text, palettes (sprites are generated from shared stage geometry + per-line palette and head feature). |
 | `MAINTENANCE` | The indefinite post-game circuit (2×/week). |
 | `SAFETY` | Check-in thresholds, red-flag list, load-progression rule (≤3/10 for 2 consecutive sessions → suggest +5–10%). |
 | `XP` | XP amounts and the level curve. |
