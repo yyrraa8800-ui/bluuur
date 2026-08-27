@@ -310,30 +310,34 @@ const PHYSIO_CODE = "SCAP2026";
    (youtube.com/watch?v=THIS_PART). Placeholders render a tidy
    "video coming soon" state — never a broken embed. */
 const VIDEOS = {
-  "median-nerve-slider":   { type:"youtube", id:"PASTE_ID_HERE", start:0 },
-  "wall-slide":            { type:"youtube", id:"PASTE_ID_HERE", start:0 },
-  "prone-scap-set":        { type:"youtube", id:"PASTE_ID_HERE", start:0 },
-  "scalene-stretch":       { type:"youtube", id:"PASTE_ID_HERE", start:0 },
-  "levator-stretch":       { type:"youtube", id:"PASTE_ID_HERE", start:0 },
-  "pec-minor-doorway":     { type:"youtube", id:"PASTE_ID_HERE", start:0 },
-  "foam-roller-ext":       { type:"youtube", id:"PASTE_ID_HERE", start:0 },
-  "open-book":             { type:"youtube", id:"PASTE_ID_HERE", start:0 },
-  "prone-v-raise":         { type:"youtube", id:"PASTE_ID_HERE", start:0 },
-  "backward-rocking-dal":  { type:"youtube", id:"PASTE_ID_HERE", start:0 },
-  "prone-horiz-ext-er":    { type:"youtube", id:"PASTE_ID_HERE", start:0 },
-  "prone-er-90":           { type:"youtube", id:"PASTE_ID_HERE", start:0 },
-  "push-up-plus":          { type:"youtube", id:"PASTE_ID_HERE", start:0 },
-  "dynamic-hug":           { type:"youtube", id:"PASTE_ID_HERE", start:0 },
-  "band-row":              { type:"youtube", id:"PASTE_ID_HERE", start:0 },
-  "kb-deadlift":           { type:"youtube", id:"PASTE_ID_HERE", start:0 },
-  "dnf-hold":              { type:"youtube", id:"PASTE_ID_HERE", start:0 },
-  "trap-bar-dl":           { type:"youtube", id:"PASTE_ID_HERE", start:0 },
-  "chest-supported-row":   { type:"youtube", id:"PASTE_ID_HERE", start:0 },
-  "lat-pulldown":          { type:"youtube", id:"PASTE_ID_HERE", start:0 },
-  "db-bench":              { type:"youtube", id:"PASTE_ID_HERE", start:0 },
-  "farmers-carry":         { type:"youtube", id:"PASTE_ID_HERE", start:0 },
-  "landmine-press":        { type:"youtube", id:"PASTE_ID_HERE", start:0 },
-  "shrug-test":            { type:"youtube", id:"PASTE_ID_HERE", start:0 },
+  /* Each entry: public YouTube demo (verified live + embeddable Aug 2026).
+     The comment shows title | channel so the physio can audit or replace.
+     To swap: paste a different ID. To clear: set id:"PASTE_ID_HERE" and the
+     card shows a tidy "video coming soon" state instead. */
+  "median-nerve-slider":   { type:"youtube", id:"BUgLgx8s3AU", start:0 }, // Median Nerve Glide Exercises | MedBridge
+  "wall-slide":            { type:"youtube", id:"SRrshDCecHY", start:0 }, // Serratus Wall Slide Exercises | PhysioExercise
+  "prone-scap-set":        { type:"youtube", id:"b4xoESYT3XQ", start:0 }, // Prone Scapular Squeeze Demo | Stronger Runner
+  "scalene-stretch":       { type:"youtube", id:"LQVfMP-d0A8", start:0 }, // Scalene neck muscle stretch | POGO Physio
+  "levator-stretch":       { type:"youtube", id:"J1HOO3scStQ", start:0 }, // Seated Levator Scapulae Stretch | MedBridge
+  "pec-minor-doorway":     { type:"youtube", id:"Wd40VoY958I", start:0 }, // Simple Doorway Pec Minor Stretch | Fitness 4 Back Pain
+  "foam-roller-ext":       { type:"youtube", id:"q5mF1uIKy6w", start:0 }, // Foam Roller Thoracic Extensions | The Barbell Physio
+  "open-book":             { type:"youtube", id:"917w2gqZwZQ", start:0 }, // Sidelying Thoracic Rotation (Open Book) | Petroski Physio
+  "prone-v-raise":         { type:"youtube", id:"juoKsTqy77E", start:0 }, // Y-Raise a.k.a. Prone V-Raise | PhysioExercise
+  "backward-rocking-dal":  { type:"youtube", id:"5TVNVgJpiBs", start:0 }, // Quadruped Serratus Activation Lift-off | PriorityMe (closest match — physio to confirm)
+  "prone-horiz-ext-er":    { type:"youtube", id:"Fb30UdWPCMU", start:0 }, // Prone Horizontal Abduction with ER ("Prone T") | The Climbing SIG
+  "prone-er-90":           { type:"youtube", id:"g_zkDp50HN0", start:0 }, // Prone External Rotation in 90° Abduction | BSR Physical Therapy
+  "push-up-plus":          { type:"youtube", id:"ALzFr2GT-Is", start:0 }, // Push Up Plus | Nick Tumminello
+  "dynamic-hug":           { type:"youtube", id:"ct92bnCaHlg", start:0 }, // Dynamic Hug (Plus) | PhysioExercise
+  "band-row":              { type:"youtube", id:"fLl7HNH65M8", start:0 }, // Standing Rows (Resistance Band) | Flint House Rehabilitation
+  "kb-deadlift":           { type:"youtube", id:"a9O3hmAmHbs", start:0 }, // Master the Kettlebell Deadlift (Beginner Form) | JoshMcGee
+  "dnf-hold":              { type:"youtube", id:"RQbDQgfKhBE", start:0 }, // Deep Neck Flexor Activation - Supine Chin Tuck | Exercise for Healing
+  "trap-bar-dl":           { type:"youtube", id:"EsqwERaSTMI", start:0 }, // How To Trap Bar Deadlift | Men's Health Muscle
+  "chest-supported-row":   { type:"youtube", id:"_b6ch2nIchk", start:0 }, // Chest Supported Dumbbell Row | Fit Father Project
+  "lat-pulldown":          { type:"youtube", id:"lmmShS3KLB4", start:0 }, // Neutral Grip Lat Pulldown | Matt Klingler
+  "db-bench":              { type:"youtube", id:"xhEhjF5ozuY", start:0 }, // Dumbbell Bench Press Tutorial | Runna
+  "farmers-carry":         { type:"youtube", id:"lLAw6fUccKA", start:0 }, // Farmer's Carry Tutorial | Runna
+  "landmine-press":        { type:"youtube", id:"-5moEsVzZpY", start:0 }, // Half Kneeling Landmine Press | The Movement Blueprint
+  "shrug-test":            { type:"youtube", id:"zrs4FLeF_-4", start:0 }, // How to Perform Dumbbell Shrugs | Hayden Steele
 };
 
 /* ---------- EXERCISES ----------

@@ -25,7 +25,7 @@ The game is a deep homage to classic creature-collecting RPGs built entirely fro
 | Constant | What it is |
 |---|---|
 | `PHYSIO_CODE` | Unlocks the Physio view and verifies Gym Leader Battles. **Change it before sharing the link** (currently `SCAP2026`). |
-| `VIDEOS` | One slot per exercise. Replace `PASTE_ID_HERE` with the YouTube ID (unlisted videos, embedded via `youtube-nocookie.com`). Placeholders show a tidy "video coming soon" state. |
+| `VIDEOS` | One slot per exercise, **pre-filled with public YouTube demo videos** (each verified live + embeddable; the inline comment names title and channel). Swap any ID to use your own recording; set `id:"PASTE_ID_HERE"` to clear a slot back to the "video coming soon" state. Embeds use `youtube-nocookie.com` and load only when tapped. |
 | `EXERCISES` | Name, move name, type, dose, cues, common-mistake line, and behaviour flags (`dropOnLight`, `tracksLoad`, `isRival`, `compound`, `verify`). |
 | `PHASES` | The four routes: exercise lists, days/week, streak grace (`restAllowance`), badge, and Gym Leader Battle criteria + leader name/quote/victory line. |
 | `STARTERS` | The three starter lines: names, flavor text, palettes (sprites are generated from shared stage geometry + per-line palette and head feature). |
@@ -53,6 +53,7 @@ Everything below is flagged `verify: true` in the config and shows a "cue wordin
 3. **Phase 3's Gym Leader Battle criteria** — §3 defined battles for Phases 1, 2 and the graduation test, but not Phase 3. Placeholder criteria: trap bar from the floor with clean form, a symptom-free week across Route 3 lifts, landmine progressed to standing.
 4. **Phase 4 session content** reuses the Phase 3 exercise list (the plan specifies only "progressive return to previous loads" plus the shrug test).
 5. **Streak grace windows** (`restAllowance`): 1 quiet day in Phase 1, 2 in Phase 2, 3 in Phases 3–4, 4 in maintenance.
+6. **The demo videos.** All 24 slots are filled with third-party public YouTube videos I selected by title/channel match — mostly physio/PT channels (MedBridge, POGO Physio, The Barbell Physio, PhysioExercise, etc.). **Watch each one before the patient does** — I verified they exist, are embeddable, and are titled as the right exercise, but not that their coaching matches your protocol. Two are approximate matches by design: the *backward rocking diagonal arm lift* slot uses a quadruped serratus lift-off demo (closest public equivalent), and the *median nerve slider* uses a general median nerve glide demo. Swap any you dislike in the `VIDEOS` block.
 
 ## High scores decision
 
